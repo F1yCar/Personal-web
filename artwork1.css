@@ -1,0 +1,240 @@
+/* 头部样式 */
+header {
+    background-color: rgba(255, 255, 255, 0.8);
+    backdrop-filter: saturate(180%) blur(20px);
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1000;
+}
+
+nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+    height: 44px;
+}
+
+.logo {
+    font-size: 20px;
+    font-weight: bold;
+    text-decoration: none;
+    color: #1d1d1f;
+    line-height: 44px;
+}
+
+nav ul {
+    display: flex;
+    list-style: none;
+    align-items: center;
+    height: 100%;
+    margin: 0 auto;
+    padding: 0; /* 添加这一行 */
+}
+
+nav ul li {
+    margin: 0 15px; /* 修改这一行 */
+    height: 100%;
+    display: flex;
+    align-items: center;
+}
+
+nav ul li a {
+    text-decoration: none;
+    color: #1d1d1f;
+    font-size: 14px;
+    line-height: 44px;
+    padding-left: 5px;
+}
+
+#theme-toggle {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 20px;
+    color: #1d1d1f;
+    line-height: 44px;
+    padding: 0;
+    transition: transform 0.3s ease, color 0.3s ease;
+}
+
+#theme-toggle:hover {
+    transform: rotate(180deg);
+}
+
+#theme-toggle i {
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+body.dark-theme #theme-toggle {
+    color: #f5f5f7;
+}
+
+/* 深色主题样式 */
+body.dark-theme header {
+    background-color: rgba(29, 29, 31, 0.8);
+}
+
+body.dark-theme .logo,
+body.dark-theme nav ul li a,
+body.dark-theme #theme-toggle {
+    color: #f5f5f7;
+}
+
+/* 响应式设计 */
+@media (max-width: 480px) {
+    nav ul {
+        display: none;
+    }
+}
+
+/* 添加这些样式以确保导航栏正确显示 */
+.container {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+}
+
+/* 主题切换过渡效果 */
+.theme-transition {
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* 深色主题样式 */
+body.dark-theme {
+    background-color: #1d1d1f;
+    color: #f5f5f7;
+}
+
+body.dark-theme header {
+    background-color: rgba(29, 29, 31, 0.8);
+}
+
+body.dark-theme .logo,
+body.dark-theme nav ul li a,
+body.dark-theme #theme-toggle {
+    color: #f5f5f7;
+}
+
+body.dark-theme .hero {
+    background-color: #0a0a0a;
+}
+
+body.dark-theme .content-section {
+    background-color: #1d1d1f;
+}
+
+body.dark-theme footer {
+    background-color: #0a0a0a;
+}
+
+body.dark-theme .footer-links ul li a,
+body.dark-theme .footer-contact p,
+body.dark-theme .footer-social a {
+    color: #a1a1a6;
+}
+
+body.dark-theme .footer-bottom {
+    color: #6e6e73;
+}
+
+/* 主题切换按钮动画 */
+@keyframes fadeIn {
+    from { opacity: 0; transform: rotate(-180deg); }
+    to { opacity: 1; transform: rotate(0); }
+}
+
+@keyframes fadeOut {
+    from { opacity: 1; transform: rotate(0); }
+    to { opacity: 0; transform: rotate(180deg); }
+}
+
+.fade-in {
+    animation: fadeIn 0.3s ease forwards;
+}
+
+.fade-out {
+    animation: fadeOut 0.3s ease forwards;
+}
+
+/* 确保在深色主题下hero中的文字仍然为白色 */
+body.dark-theme .hero,
+body.dark-theme .hero h1,
+body.dark-theme .hero p {
+    color: #ffffff;
+}
+
+/* 添加这些样式以确保页面内容不被固定导航栏遮挡 */
+main {
+    padding-top: 44px; /* 保留这一行，为固定定位的导航栏腾出空间 */
+}
+
+/* 调整 artwork-hero 部分的样式 */
+#artwork-hero {
+    background-image: url('picture/Gallery/horizon5-background.png'); /* 更改为新的背景图片路径 */
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat; /* 添加这行确保背景图片不重复 */
+    height: calc(100vh - 44px); /* 减去导航栏的高度 */
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    color: #ffffff;
+    margin-top: -44px; /* 添加这一行，抵消 main 的 padding-top */
+    position: relative; /* 添加这行 */
+}
+
+/* 添加一个遮罩层以确保文字在任何背景下都清晰可见 */
+#artwork-hero::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.3); /* 半透明黑色遮罩 */
+    z-index: 1;
+}
+
+#artwork-hero h1,
+#artwork-hero p {
+    position: relative;
+    z-index: 2; /* 确保文字在遮罩层之上 */
+}
+
+#artwork-hero h1 {
+    font-size: 48px;
+    margin-bottom: 20px;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5); /* 添加文字阴影 */
+}
+
+#artwork-hero p {
+    font-size: 24px;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5); /* 添加文字阴影 */
+}
+
+/* 调整照片画廊样式 */
+.photo-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+    padding: 20px;
+}
+
+.photo-gallery img {
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+    transition: transform 0.3s ease;
+}
+
+.photo-gallery img:hover {
+    transform: scale(1.05);
+}
