@@ -238,3 +238,14 @@ main {
 .photo-gallery img:hover {
     transform: scale(1.05);
 }
+
+.image-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 20px;
+}
+
+.image-item {
+    width: 100%;
+    height: auto;
+}

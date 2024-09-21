@@ -470,3 +470,500 @@ body.dark-theme .footer-social a:visited {
 .photo-gallery img:hover {
     opacity: 0.8;
 }
+
+.cta-button {
+    display: block;
+    margin: 20px auto;
+}
+
+/* Apple风格的加载更多按钮 */
+.load-more-button {
+    display: block;
+    margin: 40px auto;
+    padding: 12px 24px;
+    background-color: #0071e3;
+    color: #ffffff;
+    border: none;
+    border-radius: 980px;
+    font-size: 17px;
+    font-weight: 400;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+/* 重置和基础样式 */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "SF Pro Text", "SF Pro Icons", "Helvetica Neue", "Helvetica", "Arial", sans-serif;
+    line-height: 1.6;
+    color: #1d1d1f;
+    background-color: #ffffff;
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.container {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+}
+
+/* 头部样式 */
+header {
+    background-color: rgba(255, 255, 255, 0.8);
+    backdrop-filter: saturate(180%) blur(20px);
+    position: fixed; /* 改为固定定位 */
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1000;
+}
+
+nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center; /* 确保垂直居中 */
+    max-width: 1200px; /* 限制导航栏宽度 */
+    margin: 0 auto; /* 居中导航栏 */    
+    padding: 0 20px; /* 调整左右内边距 */
+    height: 44px; /* 设置固定高度，与苹果风格一致 */
+}
+
+.logo {
+    font-size: 20px; /* 稍微减小logo字体大小 */
+    font-weight: bold;
+    text-decoration: none;
+    color: #1d1d1f;
+    line-height: 44px; /* 与nav高度一致，确保垂直居中 */
+}
+
+nav ul {
+    display: flex;
+    list-style: none;
+    align-items: center;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+nav ul li {
+    margin: 0 15px;
+    height: 100%;
+    display: flex;
+    align-items: center; /* 确保链接文字垂直居中 */
+}
+
+nav ul li a {
+    text-decoration: none;
+    color: #1d1d1f;
+    font-size: 14px;
+    line-height: 44px; /* 与nav高度一致，确保垂直居中 */
+    padding: 0 5px; /* 添加这一行 */
+}
+
+#theme-toggle {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 20px;
+    color: #1d1d1f;
+    line-height: 44px;
+    padding: 0;
+    transition: transform 0.3s ease, color 0.3s ease;
+}
+
+#theme-toggle:hover {
+    transform: rotate(180deg);
+}
+
+#theme-toggle i {
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+body.dark-theme #theme-toggle {
+    color: #f5f5f7;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: rotate(-180deg); }
+    to { opacity: 1; transform: rotate(0); }
+}
+
+@keyframes fadeOut {
+    from { opacity: 1; transform: rotate(0); }
+    to { opacity: 0; transform: rotate(180deg); }
+}
+
+.fade-in {
+    animation: fadeIn 0.3s ease forwards;
+}
+
+.fade-out {
+    animation: fadeOut 0.3s ease forwards;
+}
+
+/* 主要内容样式 */
+main {
+    padding-top: 0; /* 移除顶部内边距 */
+    min-height: 100vh; /* 设置最小高度为整个视口高度 */
+    display: flex;
+    flex-direction: column;
+}
+
+.hero {
+    text-align: center;
+    padding: 120px 0; /* 调整内边距 */
+    background-image: url('picture/main.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh; /* 设置最小高度为整个视口高度 */
+    color: #ffffff; /* 确保hero中的文字始终为白色 */
+}
+
+.hero h1 {
+    font-size: 80px; /* 增大标题字体 */
+    font-weight: 700; /* 加粗字体 */
+    margin-bottom: 20px;
+    letter-spacing: -0.015em; /* 稍微调整字间距 */
+    color: #ffffff; /* 确保标题文字为白色 */
+}
+
+.hero p {
+    font-size: 32px; /* 增大副标题字体 */
+    margin-bottom: 40px; /* 增加与按钮的间距 */
+    max-width: 800px; /* 限制文字宽度 */
+    line-height: 1.3; /* 调整行高 */
+    color: #ffffff; /* 确保段落文字为白色 */
+}
+
+.cta-button {
+    display: inline-block;
+    background-color: #0071e3;
+    color: #ffffff; /* 确保按钮文字为白色 */
+    padding: 12px 24px; /* 减小按钮的内边距 */
+    border-radius: 24px; /* 稍微减小圆角 */
+    text-decoration: none;
+    font-size: 18px; /* 减小字体大小 */
+    font-weight: 500;
+    transition: background-color 0.3s ease, transform 0.3s ease;
+    margin-top: 20px;
+}
+
+.cta-button:hover {
+    background-color: #0077ed;
+    transform: scale(1.03); /* 稍微减小悬停时的放大效果 */
+}
+
+/* 作品展示样式 */
+.content-section {
+    padding: 80px 0;
+}
+
+.content-section h2 {
+    font-size: 40px;
+    text-align: center;
+    margin-bottom: 40px;
+}
+
+.works-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 30px;
+}
+
+.work-item {
+    position: relative;
+    width: 560px;
+    height: 315px; /* 16:9比例 */
+    overflow: hidden;
+    border-radius: 10px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    transition: transform 0.3s ease;
+}
+
+.work-item:hover {
+    transform: scale(1.05);
+}
+
+.work-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.work-item-overlay {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background-color: rgba(0, 0, 0, 0.7);
+    padding: 15px;
+    transform: translateY(100%);
+    transition: transform 0.3s ease;
+}
+
+.work-item:hover .work-item-overlay {
+    transform: translateY(0);
+}
+
+.work-item-text {
+    color: #ffffff;
+    font-size: 18px;
+    text-align: center;
+}
+
+/* 响应式设计 */
+@media (max-width: 1200px) {
+    .work-item {
+        width: calc(50% - 15px);
+        height: auto;
+        aspect-ratio: 16 / 9;
+    }
+}
+
+@media (max-width: 768px) {
+    .hero {
+        padding: 80px 0; /* 减少在小屏幕上的内边距 */
+    }
+
+    .hero h1 {
+        font-size: 48px;
+    }
+
+    .hero p {
+        font-size: 24px;
+    }
+
+    .content-section h2 {
+        font-size: 32px;
+    }
+
+    .footer-content > div {
+        flex-basis: 100%;
+        margin-bottom: 30px;
+    }
+
+    .work-item {
+        width: 100%;
+    }
+
+    .footer-content {
+        flex-direction: column;
+    }
+
+    .footer-content > div {
+        margin-bottom: 20px;
+    }
+
+    .cta-button {
+        font-size: 16px; /* 在小屏幕上进一步减小字体大小 */
+        padding: 10px 20px; /* 在小屏幕上减小内边距 */
+    }
+}
+
+@media (max-width: 480px) {
+    nav ul {
+        display: none;
+    }
+
+    .hero h1 {
+        font-size: 36px;
+    }
+
+    .hero p {
+        font-size: 20px;
+    }
+
+    .cta-button {
+        font-size: 14px; /* 在更小的屏幕上进一步减小字体大小 */
+        padding: 8px 16px; /* 在更小的屏幕上进一步减小内边距 */
+    }
+}
+
+/* 主题切换过渡效果 */
+.theme-transition {
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* 保留深色主题的其他样式 */
+body.dark-theme {
+    background-color: #1d1d1f;
+    color: #f5f5f7;
+}
+
+body.dark-theme header {
+    background-color: rgba(29, 29, 31, 0.8);
+}
+
+body.dark-theme .logo,
+body.dark-theme nav ul li a,
+body.dark-theme #theme-toggle {
+    color: #f5f5f7;
+}
+
+body.dark-theme .hero {
+    background-color: #0a0a0a;
+}
+
+body.dark-theme .content-section {
+    background-color: #1d1d1f;
+}
+
+body.dark-theme footer {
+    background-color: #0a0a0a;
+}
+
+body.dark-theme .footer-links ul li a,
+body.dark-theme .footer-contact p,
+body.dark-theme .footer-social a {
+    color: #a1a1a6;
+}
+
+body.dark-theme .footer-bottom {
+    color: #6e6e73;
+}
+
+/* 页脚样式 */
+footer {
+    background-color: #f5f5f7;
+    padding: 40px 0;
+}
+
+.footer-content {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+
+.footer-logo h3 {
+    font-size: 24px;
+    margin-bottom: 10px;
+}
+
+.footer-links h4,
+.footer-contact h4,
+.footer-social h4 {
+    font-size: 18px;
+    margin-bottom: 15px;
+}
+
+.footer-links ul {
+    list-style: none;
+}
+
+.footer-links ul li {
+    margin-bottom: 10px;
+}
+
+.footer-links ul li a,
+.footer-contact p,
+.footer-social a {
+    color: #515154;
+    text-decoration: none;
+    font-size: 14px;
+    transition: color 0.3s ease;
+}
+
+.social-icons {
+    display: flex;
+    gap: 15px;
+}
+
+.social-icons a {
+    font-size: 20px;
+}
+
+.footer-bottom {
+    margin-top: 30px;
+    text-align: center;
+    font-size: 12px;
+    color: #86868b;
+}
+
+/* 深色主题样式 */
+body.dark-theme .hero,
+body.dark-theme .hero h1,
+body.dark-theme .hero p,
+body.dark-theme .cta-button {
+    color: #ffffff; /* 确保在深色主题下hero中的文字仍然为白色 */
+}
+
+/* 添加悬停和访问过的链接样式 */
+.footer-links ul li a:hover,
+.footer-links ul li a:visited,
+.footer-social a:hover,
+.footer-social a:visited {
+    color: #86868b; /* 使用较深的灰色 */
+}
+
+/* 深色主题下的页脚链接样式 */
+body.dark-theme .footer-links ul li a,
+body.dark-theme .footer-contact p,
+body.dark-theme .footer-social a {
+    color: #a1a1a6;
+}
+
+body.dark-theme .footer-links ul li a:hover,
+body.dark-theme .footer-links ul li a:visited,
+body.dark-theme .footer-social a:hover,
+body.dark-theme .footer-social a:visited {
+    color: #d1d1d6; /* 深色主题下使用较亮的灰色 */
+}
+
+/* 全屏显示样式 */
+.fullscreen-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.9);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+}
+
+.fullscreen-container img {
+    max-width: 90%;
+    max-height: 90%;
+    object-fit: contain;
+}
+
+.close-fullscreen {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    font-size: 30px;
+    color: white;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+/* 添加鼠标悬停效果 */
+.photo-gallery img {
+    cursor: pointer;
+}
+
+.photo-gallery img:hover {
+    opacity: 0.8;
+}
+
+.cta-button {
+    display: block;
+    margin: 20px auto;
+}

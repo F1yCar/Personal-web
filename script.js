@@ -60,29 +60,53 @@ document.addEventListener('DOMContentLoaded', function() {
         
         if (page === 'artwork1') {
             baseUrl = 'picture/Gallery/'; // 地平线5的图片路径
-            imageCount = 10; // 假设有10张图片，您可以根据实际情况调整
+            imageCount = 50; // 假设地平线5有50张图片，您可以根据实际情况调整
         } else if (page === 'artwork2') {
             baseUrl = 'picture/Gallery1/'; // 极限竞速的图片路径
-            imageCount = 10; // 假设有10张图片，您可以根据实际情况调整
+            imageCount = 50; // 假设极限竞速有50张图片，您可以根据实际情况调整
         } else {
             console.error('Unknown page');
             return;
         }
 
-        for (let i = 1; i <= imageCount; i++) {
-            const img = document.createElement('img');
-            img.src = `${baseUrl}image${i}.png`; // 假设图片格式为PNG，您可以根据实际情况调整
-            img.alt = `${page === 'artwork1' ? '地平线5' : '极限竞速'} 照片 ${i}`;
-            img.loading = 'lazy'; // 使用懒加载提高性能
-            img.onerror = function() {
-                // 如果图片加载失败，移除这个图片元素
-                this.remove();
-            };
-            img.onclick = function() {
-                showFullscreen(this.src);
-            };
-            photoGallery.appendChild(img);
+        const photoGallery = document.getElementById('photo-gallery');
+        const initialLoadCount = 10; // 初始加载10张图片
+        let loadedCount = 0;
+
+        function loadMoreImages() {
+            const remainingCount = imageCount - loadedCount;
+            const loadCount = Math.min(10, remainingCount); // 每次加载10张或剩余的所有图片
+
+            for (let i = 1; i <= loadCount; i++) {
+                const img = document.createElement('img');
+                img.src = `${baseUrl}image${loadedCount + i}.png`;
+                img.alt = `${page === 'artwork1' ? '地平线5' : '极限竞速'} 照片 ${loadedCount + i}`;
+                img.loading = 'lazy';
+                img.onerror = function() {
+                    this.remove();
+                };
+                img.onclick = function() {
+                    showFullscreen(this.src);
+                };
+                photoGallery.appendChild(img);
+            }
+
+            loadedCount += loadCount;
+
+            if (loadedCount >= imageCount) {
+                loadMoreButton.style.display = 'none';
+            }
         }
+
+        // 初始加载
+        loadMoreImages();
+
+        // 创建"加载更多"按钮
+        const loadMoreButton = document.createElement('button');
+        loadMoreButton.textContent = '加载更多';
+        loadMoreButton.className = 'load-more-button';
+        loadMoreButton.onclick = loadMoreImages;
+        photoGallery.after(loadMoreButton);
     }
 
     // 添加全屏显示功能
@@ -102,5 +126,5 @@ document.addEventListener('DOMContentLoaded', function() {
         };
     }
 
-    // ... 其他代码保持不变 ...
+    // 移除 loadMoreWorks 函数和相关的事件监听器，因为我们不再需要它们
 });
