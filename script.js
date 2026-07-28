@@ -1,23 +1,39 @@
 document.addEventListener('DOMContentLoaded', function() {
     const themeToggle = document.getElementById('theme-toggle');
     const body = document.body;
-    const icon = themeToggle.querySelector('i');
+    const icon = themeToggle ? themeToggle.querySelector('i') : null;
 
-    // 检查并应用保存的主题设置
+    const galleries = {
+        artwork1: {
+            baseUrl: 'picture/Gallery/',
+            imageCount: 20,
+            title: '地平线5'
+        },
+        artwork2: {
+            baseUrl: 'picture/Gallery1/',
+            imageCount: 5,
+            title: '极限竞速'
+        },
+        artwork3: {
+            baseUrl: 'picture/Gallery2/',
+            imageCount: 15,
+            title: 'Horizon 6'
+        }
+    };
+
     function applyTheme() {
         const savedTheme = localStorage.getItem('theme');
         if (savedTheme) {
             body.classList.remove('light-theme', 'dark-theme');
             body.classList.add(savedTheme);
             updateIcon(savedTheme === 'dark-theme');
-        } else {
-            // 如果没有保存的主题，使用系统偏好
-            const prefersDarkScheme = window.matchMedia('(prefers-color-scheme: dark)');
-            setTheme(prefersDarkScheme.matches);
+            return;
         }
+
+        const prefersDarkScheme = window.matchMedia('(prefers-color-scheme: dark)');
+        setTheme(prefersDarkScheme.matches);
     }
 
-    // 设置主题
     function setTheme(isDark) {
         body.classList.remove('light-theme', 'dark-theme');
         body.classList.add(isDark ? 'dark-theme' : 'light-theme');
@@ -25,62 +41,71 @@ document.addEventListener('DOMContentLoaded', function() {
         updateIcon(isDark);
     }
 
-    // 更新图标
     function updateIcon(isDark) {
+        if (!icon) {
+            return;
+        }
+
         icon.classList.remove('fa-moon', 'fa-sun');
         icon.classList.add(isDark ? 'fa-sun' : 'fa-moon');
     }
 
-    // 初始应用主题
     applyTheme();
 
-    // 主题切换按钮点击事件
-    themeToggle.addEventListener('click', function() {
-        const isDark = body.classList.contains('dark-theme');
-        setTheme(!isDark);
-    });
-
-    // 监听系统主题变化
-    const prefersDarkScheme = window.matchMedia('(prefers-color-scheme: dark)');
-    prefersDarkScheme.addListener((e) => {
-        if (!localStorage.getItem('theme')) {
-            setTheme(e.matches);
-        }
-    });
-
-    // 添加自动加载图片的功能
-    const photoGallery = document.getElementById('photo-gallery');
-    if (photoGallery) {
-        const currentPage = document.body.id; // 假设我们在 body 标签上添加了 id
-        loadImages(currentPage);
+    if (themeToggle) {
+        themeToggle.addEventListener('click', function() {
+            const isDark = body.classList.contains('dark-theme');
+            setTheme(!isDark);
+        });
     }
 
-    function loadImages(page) {
-        let baseUrl, imageCount;
-        
-        if (page === 'artwork1') {
-            baseUrl = 'picture/Gallery/'; // 地平线5的图片路径
-            imageCount = 50; // 假设地平线5有50张图片，您可以根据实际情况调整
-        } else if (page === 'artwork2') {
-            baseUrl = 'picture/Gallery1/'; // 极限竞速的图片路径
-            imageCount = 50; // 假设极限竞速有50张图片，您可以根据实际情况调整
-        } else {
-            console.error('Unknown page');
+    const prefersDarkScheme = window.matchMedia('(prefers-color-scheme: dark)');
+    if (prefersDarkScheme.addEventListener) {
+        prefersDarkScheme.addEventListener('change', function(e) {
+            if (!localStorage.getItem('theme')) {
+                setTheme(e.matches);
+            }
+        });
+    } else if (prefersDarkScheme.addListener) {
+        prefersDarkScheme.addListener(function(e) {
+            if (!localStorage.getItem('theme')) {
+                setTheme(e.matches);
+            }
+        });
+    }
+
+    const photoGallery = document.getElementById('photo-gallery');
+    const currentPage = document.body.id;
+    if (photoGallery && galleries[currentPage]) {
+        loadImages(photoGallery, galleries[currentPage]);
+    }
+
+    function loadImages(photoGallery, gallery) {
+        if (gallery.imageCount === 0) {
+            const emptyState = document.createElement('p');
+            emptyState.className = 'gallery-empty';
+            emptyState.textContent = 'Horizon 6 作品正在整理中';
+            photoGallery.appendChild(emptyState);
             return;
         }
 
-        const photoGallery = document.getElementById('photo-gallery');
-        const initialLoadCount = 10; // 初始加载10张图片
+        const loadMoreButton = document.createElement('button');
+        loadMoreButton.textContent = '加载更多';
+        loadMoreButton.className = 'load-more-button';
+        loadMoreButton.onclick = loadMoreImages;
+        photoGallery.after(loadMoreButton);
+
         let loadedCount = 0;
 
         function loadMoreImages() {
-            const remainingCount = imageCount - loadedCount;
-            const loadCount = Math.min(10, remainingCount); // 每次加载10张或剩余的所有图片
+            const remainingCount = gallery.imageCount - loadedCount;
+            const loadCount = Math.min(10, remainingCount);
 
             for (let i = 1; i <= loadCount; i++) {
+                const imageNumber = loadedCount + i;
                 const img = document.createElement('img');
-                img.src = `${baseUrl}image${loadedCount + i}.png`;
-                img.alt = `${page === 'artwork1' ? '地平线5' : '极限竞速'} 照片 ${loadedCount + i}`;
+                img.src = `${gallery.baseUrl}image${imageNumber}.png`;
+                img.alt = `${gallery.title} 照片 ${imageNumber}`;
                 img.loading = 'lazy';
                 img.onerror = function() {
                     this.remove();
@@ -93,23 +118,14 @@ document.addEventListener('DOMContentLoaded', function() {
 
             loadedCount += loadCount;
 
-            if (loadedCount >= imageCount) {
+            if (loadedCount >= gallery.imageCount) {
                 loadMoreButton.style.display = 'none';
             }
         }
 
-        // 初始加载
         loadMoreImages();
-
-        // 创建"加载更多"按钮
-        const loadMoreButton = document.createElement('button');
-        loadMoreButton.textContent = '加载更多';
-        loadMoreButton.className = 'load-more-button';
-        loadMoreButton.onclick = loadMoreImages;
-        photoGallery.after(loadMoreButton);
     }
 
-    // 添加全屏显示功能
     function showFullscreen(src) {
         const fullscreenContainer = document.createElement('div');
         fullscreenContainer.className = 'fullscreen-container';
@@ -119,12 +135,83 @@ document.addEventListener('DOMContentLoaded', function() {
         `;
         document.body.appendChild(fullscreenContainer);
 
+        const fullscreenImage = fullscreenContainer.querySelector('img');
+        let scale = 1;
+        let translateX = 0;
+        let translateY = 0;
+        let isDragging = false;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let startTranslateX = 0;
+        let startTranslateY = 0;
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        fullscreenImage.draggable = false;
+
+        function updateImageTransform() {
+            fullscreenImage.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
+            fullscreenImage.style.cursor = isDragging ? 'grabbing' : (scale > 1 ? 'grab' : 'zoom-in');
+        }
+
+        fullscreenContainer.addEventListener('wheel', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const nextScale = scale + (e.deltaY < 0 ? 0.15 : -0.15);
+            scale = Math.min(Math.max(nextScale, 0.5), 4);
+            if (scale <= 1) {
+                translateX = 0;
+                translateY = 0;
+            }
+            updateImageTransform();
+        }, { passive: false });
+
+        fullscreenImage.addEventListener('pointerdown', function(e) {
+            e.preventDefault();
+            isDragging = true;
+            dragStartX = e.clientX;
+            dragStartY = e.clientY;
+            startTranslateX = translateX;
+            startTranslateY = translateY;
+            fullscreenImage.setPointerCapture(e.pointerId);
+            updateImageTransform();
+        });
+
+        fullscreenImage.addEventListener('pointermove', function(e) {
+            if (!isDragging) {
+                return;
+            }
+
+            e.preventDefault();
+            translateX = startTranslateX + e.clientX - dragStartX;
+            translateY = startTranslateY + e.clientY - dragStartY;
+            updateImageTransform();
+        });
+
+        function stopDragging(e) {
+            if (!isDragging) {
+                return;
+            }
+
+            isDragging = false;
+            if (e && fullscreenImage.hasPointerCapture(e.pointerId)) {
+                fullscreenImage.releasePointerCapture(e.pointerId);
+            }
+            updateImageTransform();
+        }
+
+        fullscreenImage.addEventListener('pointerup', stopDragging);
+        fullscreenImage.addEventListener('pointercancel', stopDragging);
+
+        function closeFullscreen() {
+            document.body.style.overflow = previousOverflow;
+            document.body.removeChild(fullscreenContainer);
+        }
+
         fullscreenContainer.onclick = function(e) {
             if (e.target === this || e.target.className === 'close-fullscreen') {
-                document.body.removeChild(this);
+                closeFullscreen();
             }
         };
     }
-
-    // 移除 loadMoreWorks 函数和相关的事件监听器，因为我们不再需要它们
 });
+
