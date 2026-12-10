@@ -38,8 +38,11 @@
       location: "JAPAN",
       thumbBase: "picture/thumbs/Gallery2/",
       origBase: "picture/Gallery2/",
-      backdrop: "picture/thumbs/Gallery2/horizon6-background.jpg",
-      imageCount: 15
+      backdrop: "picture/thumbs/Gallery2/horizon6-background.jpg?v=13",
+      backdropOrig: "picture/Gallery2/horizon6-background.png",
+      includeBackdropAsFirst: true,
+      newStartIndex: 16,
+      imageCount: 41
     }
   };
 
@@ -245,12 +248,31 @@
     if (!gallery || !grid) return;
 
     const items = [];
-    for (let i = 1; i <= gallery.imageCount; i++) {
+    const pushFrame = (thumb, orig) => {
+      const n = items.length + 1;
       items.push({
-        title: `NO. ${String(i).padStart(2, "0")} · ${gallery.title}`,
-        thumb: `${gallery.thumbBase}image${i}.jpg`,
-        orig: `${gallery.origBase}image${i}.png`
+        title: `NO. ${String(n).padStart(2, "0")} · ${gallery.title}`,
+        thumb,
+        orig
       });
+    };
+
+    if (gallery.includeBackdropAsFirst && gallery.backdropOrig) {
+      pushFrame(gallery.backdrop, gallery.backdropOrig);
+    }
+
+    if (gallery.newStartIndex && gallery.newStartIndex <= gallery.imageCount) {
+      // Showcase newly added frames first, then earlier archive frames
+      for (let i = gallery.newStartIndex; i <= gallery.imageCount; i++) {
+        pushFrame(`${gallery.thumbBase}image${i}.jpg`, `${gallery.origBase}image${i}.png`);
+      }
+      for (let i = 1; i < gallery.newStartIndex; i++) {
+        pushFrame(`${gallery.thumbBase}image${i}.jpg`, `${gallery.origBase}image${i}.png`);
+      }
+    } else {
+      for (let i = 1; i <= gallery.imageCount; i++) {
+        pushFrame(`${gallery.thumbBase}image${i}.jpg`, `${gallery.origBase}image${i}.png`);
+      }
     }
 
     items.forEach((item, idx) => {
