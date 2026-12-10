@@ -129,10 +129,10 @@
         const softRimBand = Math.exp(-depth / Math.max(5.0, 6.0 + rimI * 5.0));
         const fresnel = Math.pow(edgeT, 2.4);
         const caustics = Math.pow(edgeT, 3.6) * (0.14 + 0.28 * primaryRim) * rimI;
-        // Top-to-bottom subtle sheen
+        // Top-to-bottom subtle sheen (restrained so dark-mode glass stays deep & crisp)
         const yNorm = Math.max(-1, Math.min(1, py / Math.max(1, hh)));
         const topT = Math.max(0, Math.min(1, (1.0 - yNorm) * 0.5));
-        const topSheen = (topT * topT * (3 - 2 * topT)) * 0.055 * (0.4 + rimI * 0.6);
+        const topSheen = (topT * topT * (3 - 2 * topT)) * 0.018 * (0.4 + rimI * 0.6);
 
         const extraSpec =
           (rimBand * (0.26 + primaryRim * 0.82 + secondaryRim * 0.52) +
@@ -568,7 +568,7 @@
             sampleBg(px + refOff).g,
             sampleBg(px + refOff - disp).b
           );
-          col = uLight > 0.5 ? mix(col, vec3(1.0), 0.28) : mix(col, vec3(1.0), 0.10);
+          col = uLight > 0.5 ? mix(col, vec3(1.0), 0.28) : mix(col, vec3(0.04, 0.05, 0.07), 0.24);
 
           float rimBand = exp(-depth / (2.8 * uDpr));
           float nDotL = dot(n, normalize(vec2(-0.68, -0.73)));
