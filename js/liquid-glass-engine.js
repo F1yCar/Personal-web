@@ -210,8 +210,8 @@
     setBackdropImage() {}
 
     getOrCreateFilter(w, h, r, variant) {
-      const qw = Math.max(24, Math.round(w / 2) * 2);
-      const qh = Math.max(24, Math.round(h / 2) * 2);
+      const qw = Math.max(24, Math.ceil(w));
+      const qh = Math.max(24, Math.ceil(h));
       const qr = Math.round(Math.min(r, Math.min(qw, qh) * 0.5));
       const key = `${qw}x${qh}r${qr}_${variant}`;
 
@@ -418,14 +418,17 @@
 
     applyToElement(el) {
       if (!el) return;
-      const rect = el.getBoundingClientRect();
-      if (rect.width < 12 || rect.height < 12) return;
+      // Use untransformed layout dimensions (offsetWidth/Height) so entrance animations
+      // or magnetic transforms never generate a mismatched SVG filter box!
+      const w = el.offsetWidth || el.getBoundingClientRect().width;
+      const h = el.offsetHeight || el.getBoundingClientRect().height;
+      if (w < 12 || h < 12) return;
 
       const style = window.getComputedStyle(el);
       const radius = parseFloat(style.borderTopLeftRadius) || 0;
-      const variant = rect.height <= 64 ? "pill" : "panel";
+      const variant = h <= 64 ? "pill" : "panel";
 
-      this.getOrCreateFilter(rect.width, rect.height, radius, variant).then((filterId) => {
+      this.getOrCreateFilter(w, h, radius, variant).then((filterId) => {
         if (!el.isConnected) return;
         if (this.elIdMap.get(el) !== filterId) {
           this.elIdMap.set(el, filterId);
@@ -451,6 +454,13 @@
           }
         });
         nodes.forEach((el) => this.observer.observe(el));
+      }
+
+      if (!this.loadBound) {
+        this.loadBound = true;
+        window.addEventListener("load", () => {
+          document.querySelectorAll("[data-liquid-glass]").forEach((el) => this.applyToElement(el));
+        });
       }
     }
   }
