@@ -75,9 +75,9 @@
     const specImg = specCtx.createImageData(cw, ch);
     const specData = specImg.data;
 
-    // Top-left studio key light (-45deg)
-    const lx = -0.62;
-    const ly = -0.78;
+    // PPT Preset defaults: blur 2px, refraction 0.3, dispersion 0.2, rim 0.2, sat 100%, bri 100%, tint 10%
+    const lx = -0.68;
+    const ly = -0.73;
 
     for (let y = 0; y < ch; y++) {
       const py = y + 0.5 - hh;
@@ -96,7 +96,7 @@
 
         const depth = Math.max(0, -d);
 
-        // Analytical outward unit normal
+        // Analytical outward unit normal (nx, ny); inward normal is (-nx, -ny)
         const eps = 0.75;
         const gx = sdRoundedBox(px + eps, py, hw, hh, cr) - sdRoundedBox(px - eps, py, hw, hh, cr);
         const gy = sdRoundedBox(px, py + eps, hw, hh, cr) - sdRoundedBox(px, py - eps, hw, hh, cr);
@@ -104,42 +104,46 @@
         const nx = gx / gl;
         const ny = gy / gl;
 
-        // Refined Apple-style convex glass lip: tight curved rim, calm optical center
-        let dx = 0;
-        let dy = 0;
-        if (depth < bezel) {
-          const t = depth / Math.max(1, bezel);
-          // Smooth S-shaped convex bevel: gentle optical curvature without harsh kinks
-          const edgeCurve = Math.pow(Math.cos(t * Math.PI * 0.5), 1.85);
-          dx = -nx * edgeCurve;
-          dy = -ny * edgeCurve;
-        }
+        // Exact PPT Liquid Glass curve: edgeT = clamp(1 - depth / bevel, 0, 1), curve = pow(edgeT, 1.75)
+        const edgeT = Math.max(0, Math.min(1, 1.0 - depth / Math.max(1, bezel)));
+        const curve = Math.pow(edgeT, 1.75);
 
-        // Whisper-subtle convex lens depth across the glass interior
+        // Inward bevel refraction + subtle center zoom (matching PPT refraction = 0.30)
         const normX = px / Math.max(1, hw);
         const normY = py / Math.max(1, hh);
-        dx = Math.max(-1, Math.min(1, dx - normX * 0.035));
-        dy = Math.max(-1, Math.min(1, dy - normY * 0.035));
+        const zoomFactor = opts.refraction * 0.038 * (1.0 - edgeT);
+        const dx = Math.max(-1, Math.min(1, -nx * curve - normX * zoomFactor));
+        const dy = Math.max(-1, Math.min(1, -ny * curve - normY * zoomFactor));
 
         dispData[idx4] = Math.round(128 + dx * 127);
         dispData[idx4 + 1] = Math.round(128 + dy * 127);
         dispData[idx4 + 2] = 128;
         dispData[idx4 + 3] = 255;
 
-        // Razor-thin, restrained Fresnel specular rim (no milky interior washout)
-        const rimSharp = Math.exp(-depth / 1.15);
-        const rimInner = Math.exp(-depth / 3.2);
-        const dotKey = Math.max(0, nx * lx + ny * ly);
-        const dotOpp = Math.max(0, -(nx * lx + ny * ly));
+        // Exact PPT Apple Fresnel specular rim (rimIntensity = 0.20)
+        const rimI = opts.rimIntensity;
+        const nDotL = nx * lx + ny * ly;
+        const primaryRim = Math.pow(Math.max(0, Math.min(1, nDotL * 0.62 + 0.38)), 2.0);
+        const secondaryRim = Math.pow(Math.max(0, Math.min(1, -nDotL * 0.62 + 0.38)), 2.5) * 0.58;
+        const rimBand = Math.exp(-depth / Math.max(1.6, 2.2 + rimI * 3.0));
+        const softRimBand = Math.exp(-depth / Math.max(5.0, 6.0 + rimI * 5.0));
+        const fresnel = Math.pow(edgeT, 2.4);
+        const caustics = Math.pow(edgeT, 3.6) * (0.14 + 0.28 * primaryRim) * rimI;
+        // Top-to-bottom subtle sheen
+        const yNorm = Math.max(-1, Math.min(1, py / Math.max(1, hh)));
+        const topT = Math.max(0, Math.min(1, (1.0 - yNorm) * 0.5));
+        const topSheen = (topT * topT * (3 - 2 * topT)) * 0.055 * (0.4 + rimI * 0.6);
 
-        const keyTerm = Math.pow(dotKey, 2.4) * 0.72;
-        const oppTerm = Math.pow(dotOpp, 3.0) * 0.28;
+        const extraSpec =
+          (rimBand * (0.26 + primaryRim * 0.82 + secondaryRim * 0.52) +
+            softRimBand * (0.12 + 0.20 * primaryRim + 0.12 * secondaryRim) +
+            fresnel * 0.16 +
+            caustics) *
+            rimI +
+          topSheen;
+
         const edgeMask = Math.max(0, Math.min(1, 0.75 - d));
-
-        const alpha = Math.max(
-          0,
-          Math.min(1, (rimSharp * (0.12 + keyTerm + oppTerm) + rimInner * (keyTerm * 0.07)) * opts.specular * edgeMask)
-        );
+        const alpha = Math.max(0, Math.min(1, extraSpec * edgeMask));
 
         specData[idx4] = 255;
         specData[idx4 + 1] = 255;
@@ -215,21 +219,37 @@
         return this.filterCache.get(key);
       }
 
+      // Exact 1:1 port of the user's PPT preset:
+      // blur=2px, refraction=0.30, dispersion=0.20, rim=0.20, saturation=100%, brightness=100%, tint=10%
+      const PPT_PRESET = {
+        blurPx: 2.0,
+        refraction: 0.3,
+        dispersion: 0.2,
+        rimIntensity: 0.2,
+        saturation: 1.0
+      };
+
+      // In PPT shader: dispPx = 10 + 0.3*38 = 21.4px at 2x stage (~10.7 CSS px -> SVG scale = 21.4)
+      // Dispersion shift = dispUv * chroma * 0.28 = 0.2 * 0.28 = 0.056 (~0.6 CSS px)
       const opts =
         variant === "pill"
           ? {
-              bezelPx: 14,
-              scalePx: 36, // ±18px smooth optical rim wrap (refined 0.30 feel, zero harsh distortion)
-              blurStd: 1.55, // crisp ~2px liquid clarity (matches user's preferred blur: 2px)
-              dispDelta: 0.028, // whisper-delicate optical glass dispersion (no red/cyan glitch)
-              specular: 0.46
+              bezelPx: 13,
+              scalePx: 21.4,
+              blurStd: PPT_PRESET.blurPx * 0.55,
+              dispDelta: PPT_PRESET.dispersion * 0.28,
+              refraction: PPT_PRESET.refraction,
+              rimIntensity: PPT_PRESET.rimIntensity,
+              saturation: PPT_PRESET.saturation
             }
           : {
               bezelPx: 16,
-              scalePx: 40,
-              blurStd: 1.65,
-              dispDelta: 0.025,
-              specular: 0.42
+              scalePx: 24.0,
+              blurStd: PPT_PRESET.blurPx * 0.55,
+              dispDelta: PPT_PRESET.dispersion * 0.28,
+              refraction: PPT_PRESET.refraction,
+              rimIntensity: PPT_PRESET.rimIntensity,
+              saturation: PPT_PRESET.saturation
             };
 
       const id = `lg-opt-${this.nextId++}`;
@@ -374,7 +394,7 @@
             in: "soft",
             ...box,
             type: "saturate",
-            values: "1.06",
+            values: String(opts.saturation),
             result: "vivid"
           })
         );
@@ -535,26 +555,26 @@
           ) + vec2(1e-5));
 
           float depth = max(-d, 0.0);
-          float bevel = min(14.0 * uDpr, min(hh.x, hh.y) * 0.72);
-          float t = clamp(depth / max(bevel, 1.0), 0.0, 1.0);
-          float curve = pow(cos(t * 1.570796), 1.85);
+          float bevel = min(13.0 * uDpr, min(hh.x, hh.y) * 0.72);
+          float edgeT = clamp(1.0 - depth / max(bevel, 1.0), 0.0, 1.0);
+          float curve = pow(edgeT, 1.75);
 
-          vec2 refOff = -n * (curve * 16.0 * uDpr) - ((px - hc) / max(hh, vec2(1.0))) * (1.5 * uDpr);
-          vec2 disp = -n * (curve * 0.9 * uDpr);
+          // Exact PPT preset: refraction=0.3, dispersion=0.2, rim=0.2, sat=100%, tint=10%
+          vec2 refOff = -n * (curve * 10.7 * uDpr) - ((px - hc) / max(hh, vec2(1.0))) * (0.011 * min(hh.x, hh.y) * (1.0 - edgeT));
+          vec2 disp = refOff * (0.20 * 0.28);
 
           vec3 col = vec3(
             sampleBg(px + refOff + disp).r,
             sampleBg(px + refOff).g,
             sampleBg(px + refOff - disp).b
           );
-          float luma = dot(col, vec3(0.299, 0.587, 0.114));
-          col = mix(vec3(luma), col, 1.06);
-          col = uLight > 0.5 ? mix(col, vec3(0.98, 0.99, 1.0), 0.40) : col * 0.82 + vec3(0.055);
+          col = uLight > 0.5 ? mix(col, vec3(1.0), 0.28) : mix(col, vec3(1.0), 0.10);
 
-          float rim = exp(-depth / (1.25 * uDpr));
-          float key = pow(max(dot(n, normalize(vec2(-0.62, -0.78))), 0.0), 2.4);
-          float opp = pow(max(dot(n, normalize(vec2(0.62, 0.78))), 0.0), 3.0);
-          col += vec3(1.0) * rim * (0.10 + key * 0.42 + opp * 0.16);
+          float rimBand = exp(-depth / (2.8 * uDpr));
+          float nDotL = dot(n, normalize(vec2(-0.68, -0.73)));
+          float pRim = pow(clamp(nDotL * 0.62 + 0.38, 0.0, 1.0), 2.0);
+          float sRim = pow(clamp(-nDotL * 0.62 + 0.38, 0.0, 1.0), 2.5) * 0.58;
+          col += vec3(1.0) * rimBand * (0.26 + pRim * 0.82 + sRim * 0.52) * 0.20;
 
           gl_FragColor = vec4(mix(bg, col, inside), 1.0);
         }
