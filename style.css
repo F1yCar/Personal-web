@@ -238,21 +238,26 @@ body.light-theme .nav-capsule {
 .brand-link {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  padding: 3px 10px 3px 2px;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 14.5px;
-  letter-spacing: -0.02em;
+  padding: 4px 10px 4px 6px;
   white-space: nowrap;
+  transition: opacity 0.18s ease;
+}
+
+.brand-link:hover {
+  opacity: 0.85;
 }
 
 .brand-logo {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 1px solid rgba(255, 255, 255, 0.34);
+  height: 16px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.35));
+  transition: filter 0.22s ease;
+}
+
+body.light-theme .brand-logo {
+  filter: invert(1) opacity(0.88);
 }
 
 .nav-sep {
