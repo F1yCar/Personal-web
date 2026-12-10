@@ -568,7 +568,7 @@
             sampleBg(px + refOff).g,
             sampleBg(px + refOff - disp).b
           );
-          col = uLight > 0.5 ? mix(col, vec3(1.0), 0.28) : mix(col, vec3(0.04, 0.05, 0.07), 0.24);
+          col = uLight > 0.5 ? mix(col, vec3(1.0), 0.14) : mix(col, vec3(0.04, 0.05, 0.07), 0.24);
 
           float rimBand = exp(-depth / (2.8 * uDpr));
           float nDotL = dot(n, normalize(vec2(-0.68, -0.73)));
