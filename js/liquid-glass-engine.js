@@ -75,6 +75,14 @@
     const specImg = specCtx.createImageData(cw, ch);
     const specData = specImg.data;
 
+    // Dedicated grazing-angle Fresnel mask for live environment-light rim caustics
+    const envRimCanvas = document.createElement("canvas");
+    envRimCanvas.width = cw;
+    envRimCanvas.height = ch;
+    const envRimCtx = envRimCanvas.getContext("2d");
+    const envRimImg = envRimCtx.createImageData(cw, ch);
+    const envRimData = envRimImg.data;
+
     // PPT Preset defaults: blur 2px, refraction 0.3, dispersion 0.2, rim 0.2, sat 100%, bri 100%, tint 10%
     const lx = -0.68;
     const ly = -0.73;
@@ -143,32 +151,51 @@
           topSheen;
 
         const edgeMask = Math.max(0, Math.min(1, 0.75 - d));
-        const alpha = Math.max(0, Math.min(1, extraSpec * edgeMask));
+        // Keep neutral white rim subtle (~0.45x) so live colored environment-light caustics lead!
+        const alpha = Math.max(0, Math.min(1, extraSpec * 0.45 * edgeMask));
 
         specData[idx4] = 255;
         specData[idx4 + 1] = 255;
         specData[idx4 + 2] = 255;
         specData[idx4 + 3] = Math.round(alpha * 255);
+
+        // Live environment-light TIR rim mask: razor-bright outer lip + soft inner caustic bleed
+        const envOuter = Math.exp(-depth / 1.9);
+        const envInner = Math.exp(-depth / 6.2);
+        const dirBoost = 0.72 + 0.28 * (primaryRim + secondaryRim * 0.6);
+        const envAlpha = Math.max(
+          0,
+          Math.min(1, (envOuter * 0.92 + envInner * 0.26) * dirBoost * edgeMask)
+        );
+        envRimData[idx4] = 255;
+        envRimData[idx4 + 1] = 255;
+        envRimData[idx4 + 2] = 255;
+        envRimData[idx4 + 3] = Math.round(envAlpha * 255);
       }
     }
 
     dispCtx.putImageData(dispImg, 0, 0);
     specCtx.putImageData(specImg, 0, 0);
+    envRimCtx.putImageData(envRimImg, 0, 0);
 
     return new Promise((resolve) => {
       let dispUrl = null;
       let specUrl = null;
+      let envRimUrl = null;
       const done = () => {
-        if (!dispUrl || !specUrl) return;
+        if (!dispUrl || !specUrl || !envRimUrl) return;
         const p1 = new Image();
         const p2 = new Image();
+        const p3 = new Image();
         p1.src = dispUrl;
         p2.src = specUrl;
+        p3.src = envRimUrl;
         Promise.all([
           p1.decode ? p1.decode().catch(() => {}) : Promise.resolve(),
-          p2.decode ? p2.decode().catch(() => {}) : Promise.resolve()
+          p2.decode ? p2.decode().catch(() => {}) : Promise.resolve(),
+          p3.decode ? p3.decode().catch(() => {}) : Promise.resolve()
         ]).then(() => {
-          resolve({ width: cw, height: ch, dispUrl, specUrl });
+          resolve({ width: cw, height: ch, dispUrl, specUrl, envRimUrl });
         });
       };
 
@@ -179,6 +206,11 @@
 
       specCanvas.toBlob((blob) => {
         specUrl = blob ? URL.createObjectURL(blob) : specCanvas.toDataURL("image/png");
+        done();
+      }, "image/png");
+
+      envRimCanvas.toBlob((blob) => {
+        envRimUrl = blob ? URL.createObjectURL(blob) : envRimCanvas.toDataURL("image/png");
         done();
       }, "image/png");
     });
@@ -284,6 +316,16 @@
             ...box,
             preserveAspectRatio: "none",
             result: "specMap"
+          })
+        );
+
+        filter.appendChild(
+          svgEl("feImage", {
+            href: maps.envRimUrl,
+            "xlink:href": maps.envRimUrl,
+            ...box,
+            preserveAspectRatio: "none",
+            result: "envRimMap"
           })
         );
 
@@ -398,9 +440,72 @@
             result: "vivid"
           })
         );
+
+        // Live Environment-Light Edge Caustics (real-time TIR rim reflection from scrolling scene!)
+        // 1) Broadly sample surrounding scene colors
+        filter.appendChild(
+          svgEl("feGaussianBlur", {
+            in: "SourceGraphic",
+            ...box,
+            stdDeviation: 7.5,
+            edgeMode: "duplicate",
+            result: "envBlur"
+          })
+        );
+        // 2) Reverse-displace along bezel normal to simulate internal edge reflection (TIR)
+        filter.appendChild(
+          svgEl("feDisplacementMap", {
+            in: "envBlur",
+            in2: "dispMap",
+            ...box,
+            scale: (-opts.scalePx * 1.55).toFixed(2),
+            xChannelSelector: "R",
+            yChannelSelector: "G",
+            result: "envReflect"
+          })
+        );
+        // 3) Enrich chroma & threshold bright environmental highlights (taillights, sunset, sky)
+        filter.appendChild(
+          svgEl("feColorMatrix", {
+            in: "envReflect",
+            ...box,
+            type: "saturate",
+            values: "2.15",
+            result: "envSat"
+          })
+        );
+        const envTransfer = svgEl("feComponentTransfer", {
+          in: "envSat",
+          ...box,
+          result: "envBoost"
+        });
+        envTransfer.appendChild(svgEl("feFuncR", { type: "linear", slope: "1.6", intercept: "-0.08" }));
+        envTransfer.appendChild(svgEl("feFuncG", { type: "linear", slope: "1.6", intercept: "-0.08" }));
+        envTransfer.appendChild(svgEl("feFuncB", { type: "linear", slope: "1.6", intercept: "-0.08" }));
+        filter.appendChild(envTransfer);
+        // 4) Mask live colored environment glow strictly onto the curved Fresnel rim
+        filter.appendChild(
+          svgEl("feComposite", {
+            in: "envBoost",
+            in2: "envRimMap",
+            ...box,
+            operator: "in",
+            result: "ambientRim"
+          })
+        );
+        // 5) Screen-blend live ambient rim light + subtle structural Fresnel rim
         filter.appendChild(
           svgEl("feBlend", {
             in: "vivid",
+            in2: "ambientRim",
+            ...box,
+            mode: "screen",
+            result: "withAmbientRim"
+          })
+        );
+        filter.appendChild(
+          svgEl("feBlend", {
+            in: "withAmbientRim",
             in2: "specMap",
             ...box,
             mode: "screen",
@@ -580,11 +685,18 @@
           );
           col = uLight > 0.5 ? mix(col, vec3(1.0), 0.14) : mix(col, vec3(0.04, 0.05, 0.07), 0.24);
 
+          // Live environment-light TIR rim feedback (colored edge caustics from surrounding scene)
+          vec3 envRaw = sampleBg(px + n * 16.0 * uDpr);
+          float envLuma = dot(envRaw, vec3(0.299, 0.587, 0.114));
+          vec3 envCol = max(mix(vec3(envLuma), envRaw, 2.15) * 1.55 - vec3(0.08), vec3(0.0));
+          float envRim = exp(-depth / (2.0 * uDpr)) * 0.85 + exp(-depth / (6.0 * uDpr)) * 0.22;
+
           float rimBand = exp(-depth / (2.8 * uDpr));
           float nDotL = dot(n, normalize(vec2(-0.68, -0.73)));
           float pRim = pow(clamp(nDotL * 0.62 + 0.38, 0.0, 1.0), 2.0);
           float sRim = pow(clamp(-nDotL * 0.62 + 0.38, 0.0, 1.0), 2.5) * 0.58;
-          col += vec3(1.0) * rimBand * (0.26 + pRim * 0.82 + sRim * 0.52) * 0.20;
+          col = 1.0 - (1.0 - col) * (1.0 - clamp(envCol * envRim, 0.0, 1.0));
+          col += vec3(1.0) * rimBand * (0.26 + pRim * 0.82 + sRim * 0.52) * 0.09;
 
           gl_FragColor = vec4(mix(bg, col, inside), 1.0);
         }
