@@ -101,17 +101,29 @@
   function initAmbientScroll() {
     const layers = document.querySelectorAll(".ambient-layer");
     const dim = document.getElementById("ambient-dim");
-    if (!layers.length) return;
+
+    let progressBar = document.getElementById("scroll-progress");
+    if (!progressBar) {
+      progressBar = document.createElement("div");
+      progressBar.id = "scroll-progress";
+      progressBar.className = "scroll-progress";
+      document.body.appendChild(progressBar);
+    }
 
     let ticking = false;
     const update = () => {
       ticking = false;
       const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
-      const shift = (ratio - 0.5) * -32;
-      layers.forEach((l) => {
-        l.style.transform = `translate3d(0, ${shift.toFixed(1)}px, 0)`;
-      });
+      progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+
+      if (layers.length) {
+        const shift = (ratio - 0.5) * -36;
+        const scale = 1.0 + Math.min(0.04, ratio * 0.04);
+        layers.forEach((l) => {
+          l.style.transform = `translate3d(0, ${shift.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+        });
+      }
       if (dim) {
         const heroH = window.innerHeight * 0.82;
         const dimOpacity = Math.min(1, Math.max(0, (window.scrollY - heroH * 0.2) / (heroH * 0.78)));
@@ -129,6 +141,7 @@
       },
       { passive: true }
     );
+    window.addEventListener("resize", update, { passive: true });
     update();
   }
 
@@ -267,13 +280,18 @@
       grid.appendChild(fig);
     });
 
-    // Layout mode switcher (Editorial / Contact Grid / Full Stream)
+    // Layout mode switcher (Editorial / Contact Grid / Full Stream) with smooth relayout fade
     document.querySelectorAll(".layout-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
+        if (btn.classList.contains("active")) return;
         const mode = btn.dataset.mode || "editorial";
         document.querySelectorAll(".layout-btn").forEach((b) => b.classList.toggle("active", b === btn));
-        grid.classList.remove("mode-editorial", "mode-grid", "mode-stream");
-        grid.classList.add(`mode-${mode}`);
+        grid.classList.add("is-relayout");
+        setTimeout(() => {
+          grid.classList.remove("mode-editorial", "mode-grid", "mode-stream");
+          grid.classList.add(`mode-${mode}`);
+          requestAnimationFrame(() => grid.classList.remove("is-relayout"));
+        }, 160);
       });
     });
   }
@@ -423,7 +441,9 @@
     dl.href = item.orig;
     dl.setAttribute("download", item.orig.split("/").pop() || "photo.png");
 
+    img.classList.add("switching");
     img.src = item.thumb;
+    requestAnimationFrame(() => img.classList.remove("switching"));
     res.textContent = "LOADING PNG…";
 
     const fullImg = new Image();
@@ -492,12 +512,168 @@
     });
   }
 
+  // ---------- Editorial Motion: Glint, Magnetic Pills, Sliding Gliders, Scroll Reveal, Page Fade ----------
+  function initGlassMotion() {
+    const prefersReduced =
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    // 1. Live cursor-tracking specular glint on every Liquid Glass surface
+    document.querySelectorAll("[data-liquid-glass]").forEach((el) => {
+      el.addEventListener(
+        "pointermove",
+        (e) => {
+          const r = el.getBoundingClientRect();
+          el.style.setProperty("--mx", `${(e.clientX - r.left).toFixed(1)}px`);
+          el.style.setProperty("--my", `${(e.clientY - r.top).toFixed(1)}px`);
+          el.style.setProperty("--glint-o", "1");
+        },
+        { passive: true }
+      );
+      el.addEventListener("pointerleave", () => {
+        el.style.setProperty("--glint-o", "0");
+      });
+    });
+
+    // 2. Subtle magnetic pull on glass pill CTAs & theme toggle (physically slides glass over photos!)
+    document.querySelectorAll(".glass-pill, .theme-btn").forEach((el) => {
+      const strength = el.classList.contains("theme-btn") ? 0.24 : 0.14;
+      el.addEventListener(
+        "pointermove",
+        (e) => {
+          const r = el.getBoundingClientRect();
+          const dx = Math.max(-7, Math.min(7, (e.clientX - (r.left + r.width / 2)) * strength));
+          const dy = Math.max(-5, Math.min(5, (e.clientY - (r.top + r.height / 2)) * strength));
+          el.style.transform = `translate3d(${dx.toFixed(1)}px, ${(dy - 1.5).toFixed(1)}px, 0)`;
+        },
+        { passive: true }
+      );
+      el.addEventListener("pointerleave", () => {
+        el.style.transform = "";
+      });
+    });
+
+    // 3. Spring-sliding liquid indicator pill inside nav & segmented controls
+    const attachGlider = (container, itemSelector) => {
+      const items = Array.from(container.querySelectorAll(itemSelector));
+      if (!items.length) return;
+
+      const glider = document.createElement("span");
+      glider.className = "pill-glider";
+      glider.setAttribute("aria-hidden", "true");
+      container.insertBefore(glider, container.firstChild);
+      container.classList.add("has-glider");
+
+      const moveTo = (target) => {
+        if (!target) {
+          glider.style.opacity = "0";
+          return;
+        }
+        const cr = container.getBoundingClientRect();
+        const tr = target.getBoundingClientRect();
+        if (tr.width < 4) return;
+        glider.style.width = `${tr.width.toFixed(1)}px`;
+        glider.style.height = `${tr.height.toFixed(1)}px`;
+        glider.style.transform = `translate3d(${(tr.left - cr.left).toFixed(1)}px, ${(tr.top - cr.top).toFixed(1)}px, 0)`;
+        glider.style.opacity = "1";
+      };
+
+      const syncActive = () => {
+        const active = container.querySelector(`${itemSelector}.active`) || items[0];
+        moveTo(active);
+      };
+
+      items.forEach((item) => {
+        item.addEventListener("mouseenter", () => moveTo(item));
+        item.addEventListener("click", () => requestAnimationFrame(syncActive));
+      });
+      container.addEventListener("mouseleave", syncActive);
+      window.addEventListener("resize", syncActive, { passive: true });
+      requestAnimationFrame(syncActive);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(syncActive);
+      }
+    };
+
+    const navLinks = document.querySelector(".nav-links");
+    if (navLinks) attachGlider(navLinks, ".nav-link");
+    document.querySelectorAll(".glass-seg").forEach((seg) => attachGlider(seg, ".seg-item"));
+  }
+
+  function initScrollReveal() {
+    const targets = document.querySelectorAll(
+      ".section-bar, .chapter-spread, .selected-item, .gallery-item, .next-series, .footer-bar"
+    );
+    if (!targets.length) return;
+
+    const prefersReduced =
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced || typeof IntersectionObserver === "undefined") {
+      return;
+    }
+
+    targets.forEach((el, idx) => {
+      el.classList.add("reveal-up");
+      const stagger = el.classList.contains("gallery-item") || el.classList.contains("selected-item")
+        ? (idx % 3) * 70
+        : 0;
+      el.style.setProperty("--reveal-delay", `${stagger}ms`);
+    });
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -36px 0px" }
+    );
+
+    targets.forEach((el) => io.observe(el));
+  }
+
+  function initPageTransitions() {
+    document.querySelectorAll("a[href]").forEach((link) => {
+      const href = link.getAttribute("href");
+      if (
+        !href ||
+        href.startsWith("#") ||
+        href.startsWith("http") ||
+        href.startsWith("mailto:") ||
+        link.hasAttribute("download") ||
+        link.target === "_blank"
+      ) {
+        return;
+      }
+
+      link.addEventListener("click", (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        e.preventDefault();
+        document.body.classList.add("page-leaving");
+        setTimeout(() => {
+          window.location.href = href;
+        }, 210);
+      });
+    });
+
+    // Clear fade class if user navigates via browser Back/Forward cache
+    window.addEventListener("pageshow", () => {
+      document.body.classList.remove("page-leaving");
+    });
+  }
+
   // ---------- Bootstrap ----------
   document.addEventListener("DOMContentLoaded", () => {
     initTheme();
     initHome();
     initGallery();
     initEmailCopy();
+    initGlassMotion();
+    initScrollReveal();
+    initPageTransitions();
 
     const pageId = document.body.id;
     const initialBg = GALLERIES[pageId]

@@ -64,6 +64,30 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   line-height: 1.55;
+  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.page-leaving {
+  opacity: 0;
+}
+
+/* Ultra-fine luminous scroll progress hairline */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 60;
+  pointer-events: none;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.85));
+  will-change: transform;
+}
+
+body.light-theme .scroll-progress {
+  background: linear-gradient(90deg, rgba(14, 18, 28, 0.22), rgba(14, 18, 28, 0.72));
 }
 
 a {
@@ -101,16 +125,22 @@ img {
 
 .ambient-layer {
   position: absolute;
-  inset: -4%;
+  inset: -5%;
   background-size: cover;
   background-position: center;
   opacity: 0;
   will-change: opacity, transform;
-  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ambient-layer.active {
   opacity: 1;
+  animation: coverSettle 1.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes coverSettle {
+  from { filter: brightness(0.76); }
+  to { filter: brightness(1); }
 }
 
 .ambient-scrim {
@@ -153,6 +183,9 @@ body.light-theme .ambient-dim {
 [data-liquid-glass] {
   position: relative;
   overflow: hidden;
+  --mx: 50%;
+  --my: 50%;
+  --glint-o: 0;
   background: rgba(10, 12, 18, 0.24);
   border: 1px solid rgba(255, 255, 255, 0.13);
   box-shadow:
@@ -160,10 +193,42 @@ body.light-theme .ambient-dim {
     inset 0 1px 0 rgba(255, 255, 255, 0.15),
     inset 0 -1px 0 rgba(255, 255, 255, 0.04);
   transition:
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.22s ease,
-    background-color 0.22s ease,
-    box-shadow 0.25s ease;
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s ease,
+    background-color 0.25s ease,
+    box-shadow 0.3s ease;
+}
+
+/* Interactive cursor-tracking specular glint gliding across polished glass */
+[data-liquid-glass]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  opacity: var(--glint-o);
+  background: radial-gradient(
+    180px circle at var(--mx) var(--my),
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.05) 38%,
+    transparent 72%
+  );
+  transition: opacity 0.32s ease;
+}
+
+body.light-theme [data-liquid-glass]::after {
+  background: radial-gradient(
+    180px circle at var(--mx) var(--my),
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.12) 40%,
+    transparent 72%
+  );
+}
+
+[data-liquid-glass] > * {
+  position: relative;
+  z-index: 2;
 }
 
 body.light-theme [data-liquid-glass] {
@@ -228,6 +293,59 @@ html:not(.lg-refract-active):not(.lg-webgl-active) [data-liquid-glass] {
   max-width: 100%;
   background: rgba(10, 12, 18, 0.28);
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
+  animation: navDropIn 0.72s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes navDropIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -18px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Sliding liquid indicator pill for nav & segmented controls */
+.nav-links,
+.glass-seg {
+  position: relative;
+}
+
+.pill-glider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  pointer-events: none;
+  z-index: 0 !important;
+  opacity: 0;
+  transition:
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease;
+}
+
+body.light-theme .pill-glider {
+  background: rgba(14, 18, 28, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.nav-links.has-glider .nav-link:hover,
+.nav-links.has-glider .nav-link.active,
+.glass-seg.has-glider .seg-item:hover,
+.glass-seg.has-glider .seg-item.active {
+  background: transparent;
+}
+
+.nav-links .nav-link,
+.glass-seg .seg-item {
+  position: relative;
+  z-index: 1;
 }
 
 body.light-theme .nav-capsule {
@@ -391,6 +509,7 @@ body.light-theme .cover::before {
   flex-wrap: wrap;
   padding-top: 28px;
   border-top: 1px solid var(--hairline);
+  animation: coverLineIn 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
 }
 
 .cover-kicker {
@@ -400,6 +519,7 @@ body.light-theme .cover::before {
   text-transform: uppercase;
   color: var(--text-secondary);
   margin-bottom: 10px;
+  animation: editorialRise 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.18s both;
 }
 
 .cover-title {
@@ -408,6 +528,7 @@ body.light-theme .cover::before {
   font-weight: 700;
   letter-spacing: -0.045em;
   line-height: 0.96;
+  animation: editorialRise 0.92s cubic-bezier(0.16, 1, 0.3, 1) 0.26s both;
 }
 
 .cover-sub {
@@ -415,6 +536,7 @@ body.light-theme .cover::before {
   font-size: 14px;
   color: var(--text-secondary);
   letter-spacing: 0.08em;
+  animation: editorialRise 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.36s both;
 }
 
 .cover-actions {
@@ -422,6 +544,23 @@ body.light-theme .cover::before {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+  animation: editorialRise 0.88s cubic-bezier(0.16, 1, 0.3, 1) 0.42s both;
+}
+
+@keyframes editorialRise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes coverLineIn {
+  from { border-top-color: transparent; }
+  to { border-top-color: var(--hairline); }
 }
 
 .glass-pill {
@@ -883,7 +1022,7 @@ body.light-theme .seg-item.active {
   padding: 18px 24px;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.24s ease;
+  transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   color: #ffffff;
 }
 
@@ -898,6 +1037,12 @@ body.light-theme .seg-item.active {
   justify-content: space-between;
   gap: 12px;
   z-index: 5;
+  transform: translate3d(0, -10px, 0);
+  transition: transform 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lightbox.open .lightbox-topbar {
+  transform: translate3d(0, 0, 0);
 }
 
 .lightbox-pill {
@@ -956,8 +1101,12 @@ body.light-theme .seg-item.active {
   border-radius: 4px;
   box-shadow: 0 30px 90px rgba(0, 0, 0, 0.72);
   transform-origin: center center;
-  transition: transform 0.08s linear;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
   cursor: zoom-in;
+}
+
+.lightbox-img.switching {
+  opacity: 0.25;
 }
 
 .lightbox-nav {
@@ -1045,6 +1194,72 @@ body.light-theme .seg-item.active {
 .toast.show {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+/* ==========================================================================
+   Scroll-Linked Editorial Reveal & Frame Tactility
+   ========================================================================== */
+.reveal-up {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0);
+  transition:
+    opacity 0.78s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.86s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.reveal-up.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.frame-box {
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease;
+}
+
+.selected-item:hover .frame-box,
+.gallery-item:hover .frame-box {
+  transform: translate3d(0, -3px, 0);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.36);
+}
+
+body.light-theme .selected-item:hover .frame-box,
+body.light-theme .gallery-item:hover .frame-box {
+  box-shadow: 0 18px 38px rgba(14, 20, 34, 0.14);
+}
+
+.frame-caption .frame-action {
+  transform: translate3d(-6px, 0, 0);
+  transition: opacity 0.24s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.selected-item:hover .frame-caption .frame-action,
+.gallery-item:hover .frame-caption .frame-action {
+  transform: translate3d(0, 0, 0);
+}
+
+.photo-gallery.is-relayout {
+  opacity: 0.45;
+  transform: translate3d(0, 8px, 0);
+  transition: opacity 0.2s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.photo-gallery {
+  transition: opacity 0.34s ease, transform 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .reveal-up {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* ==========================================================================
