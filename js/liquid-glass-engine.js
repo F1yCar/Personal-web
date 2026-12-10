@@ -298,9 +298,18 @@
         const scaleB = scaleG * (1 - opts.dispDelta);
 
         const box = { x: 0, y: 0, width: qw, height: qh };
+        // Expand filter readback region ±64px outside the glass so ambient-light sampling
+        // captures approaching headlights, taillights & sky from far outside the capsule!
+        const envPad = 64;
+        const envBox = {
+          x: -envPad,
+          y: -envPad,
+          width: qw + envPad * 2,
+          height: qh + envPad * 2
+        };
         const filter = svgEl("filter", {
           id,
-          ...box,
+          ...envBox,
           filterUnits: "userSpaceOnUse",
           primitiveUnits: "userSpaceOnUse",
           "color-interpolation-filters": "sRGB"
@@ -462,12 +471,14 @@
         interiorDim.appendChild(svgEl("feFuncB", { type: "linear", slope: interiorSlope, intercept: "0" }));
         filter.appendChild(interiorDim);
 
-        // Pure Saturated Ambient-Light Chamfer Rim (high chroma, controlled luminance — NEVER whiteout!)
+        // Far-Reach Pure Saturated Ambient-Light Chamfer Rim:
+        // Samples `SourceGraphic` across the ±64px expanded surround (`stdDeviation: 26`)
+        // so approaching taillights, headlights & sky light up the 2.2px rim from afar!
         filter.appendChild(
           svgEl("feGaussianBlur", {
-            in: "refracted",
-            ...box,
-            stdDeviation: 8.5,
+            in: "SourceGraphic",
+            ...envBox,
+            stdDeviation: 26,
             edgeMode: "duplicate",
             result: "envDiffuse"
           })
@@ -477,7 +488,7 @@
             in: "envDiffuse",
             ...box,
             type: "saturate",
-            values: isLight ? "2.4" : "3.8",
+            values: isLight ? "2.6" : "3.9",
             result: "envSat"
           })
         );
@@ -486,7 +497,7 @@
           ...box,
           result: "envBoost"
         });
-        const rimGain = isLight ? "1.15" : "1.58";
+        const rimGain = isLight ? "1.2" : "1.72";
         envTransfer.appendChild(svgEl("feFuncR", { type: "linear", slope: rimGain, intercept: "-0.04" }));
         envTransfer.appendChild(svgEl("feFuncG", { type: "linear", slope: rimGain, intercept: "-0.04" }));
         envTransfer.appendChild(svgEl("feFuncB", { type: "linear", slope: rimGain, intercept: "-0.04" }));
@@ -698,17 +709,18 @@
           );
           col = uLight > 0.5 ? mix(col, vec3(1.0), 0.14) : mix(col, vec3(0.04, 0.05, 0.07), 0.24);
 
-          // Seamless ambient-light bevel caustics (continuous lip + soft 11px inner bevel bleed)
+          // Far-reach ambient-light rim sampling (gathers color 24px..52px outside the glass edge!)
           vec3 envRaw = (
-            sampleBg(px + refOff) +
-            sampleBg(px + refOff + vec2(10.0, 0.0) * uDpr) +
-            sampleBg(px + refOff - vec2(10.0, 0.0) * uDpr) +
-            sampleBg(px + refOff + vec2(0.0, 10.0) * uDpr) +
-            sampleBg(px + refOff - vec2(0.0, 10.0) * uDpr)
-          ) * 0.2;
+            sampleBg(px + n * 24.0 * uDpr) +
+            sampleBg(px + n * 48.0 * uDpr) +
+            sampleBg(px + vec2(32.0, 0.0) * uDpr) +
+            sampleBg(px - vec2(32.0, 0.0) * uDpr) +
+            sampleBg(px + vec2(0.0, 32.0) * uDpr) +
+            sampleBg(px - vec2(0.0, 32.0) * uDpr)
+          ) / 6.0;
           float envLuma = dot(envRaw, vec3(0.299, 0.587, 0.114));
-          vec3 envSat = max(mix(vec3(envLuma), envRaw, 3.8), vec3(0.0));
-          vec3 envCol = max(envSat * 1.55 - vec3(0.04), vec3(0.0));
+          vec3 envSat = max(mix(vec3(envLuma), envRaw, 3.9), vec3(0.0));
+          vec3 envCol = max(envSat * 1.72 - vec3(0.04), vec3(0.0));
           float envRim = exp(-depth / (2.2 * uDpr)) * 0.92 + exp(-depth / (4.8 * uDpr)) * 0.14;
 
           float rimBand = exp(-depth / (2.6 * uDpr));
