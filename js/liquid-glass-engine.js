@@ -104,42 +104,41 @@
         const nx = gx / gl;
         const ny = gy / gl;
 
-        // Smooth bounded convex dome refraction profile:
-        // t = 0 at outer glass rim -> full 1.0 bend; t = 1 at inner plateau -> 0
+        // Refined Apple-style convex glass lip: tight curved rim, calm optical center
         let dx = 0;
         let dy = 0;
         if (depth < bezel) {
           const t = depth / Math.max(1, bezel);
-          // Smooth Apple-like convex glass lip curve (sin-powered, zero singularity)
-          const edgeCurve = Math.pow(Math.cos(t * Math.PI * 0.5), 1.35);
+          // Smooth S-shaped convex bevel: gentle optical curvature without harsh kinks
+          const edgeCurve = Math.pow(Math.cos(t * Math.PI * 0.5), 1.85);
           dx = -nx * edgeCurve;
           dy = -ny * edgeCurve;
         }
 
-        // Subtle continuous convex lens magnification across the whole glass body
+        // Whisper-subtle convex lens depth across the glass interior
         const normX = px / Math.max(1, hw);
         const normY = py / Math.max(1, hh);
-        dx = Math.max(-1, Math.min(1, dx - normX * 0.08));
-        dy = Math.max(-1, Math.min(1, dy - normY * 0.08));
+        dx = Math.max(-1, Math.min(1, dx - normX * 0.035));
+        dy = Math.max(-1, Math.min(1, dy - normY * 0.035));
 
         dispData[idx4] = Math.round(128 + dx * 127);
         dispData[idx4 + 1] = Math.round(128 + dy * 127);
         dispData[idx4 + 2] = 128;
         dispData[idx4 + 3] = 255;
 
-        // Crisp neutral white Fresnel specular rim highlight
-        const rimSharp = Math.exp(-depth / 1.7);
-        const rimSoft = Math.exp(-depth / 8.0);
+        // Razor-thin, restrained Fresnel specular rim (no milky interior washout)
+        const rimSharp = Math.exp(-depth / 1.15);
+        const rimInner = Math.exp(-depth / 3.2);
         const dotKey = Math.max(0, nx * lx + ny * ly);
         const dotOpp = Math.max(0, -(nx * lx + ny * ly));
 
-        const keyTerm = Math.pow(dotKey, 2.0) * 0.85;
-        const oppTerm = Math.pow(dotOpp, 2.6) * 0.36;
+        const keyTerm = Math.pow(dotKey, 2.4) * 0.72;
+        const oppTerm = Math.pow(dotOpp, 3.0) * 0.28;
         const edgeMask = Math.max(0, Math.min(1, 0.75 - d));
 
         const alpha = Math.max(
           0,
-          Math.min(1, (rimSharp * (0.18 + keyTerm + oppTerm) + rimSoft * (0.04 + keyTerm * 0.14)) * opts.specular * edgeMask)
+          Math.min(1, (rimSharp * (0.12 + keyTerm + oppTerm) + rimInner * (keyTerm * 0.07)) * opts.specular * edgeMask)
         );
 
         specData[idx4] = 255;
@@ -219,18 +218,18 @@
       const opts =
         variant === "pill"
           ? {
-              bezelPx: 20,
-              scalePx: 68, // ±34px peak convex rim wrap — unmistakably liquid!
-              blurStd: 0.75,
-              dispDelta: 0.08, // crisp natural optical Abbe dispersion
-              specular: 0.9
+              bezelPx: 14,
+              scalePx: 36, // ±18px smooth optical rim wrap (refined 0.30 feel, zero harsh distortion)
+              blurStd: 1.55, // crisp ~2px liquid clarity (matches user's preferred blur: 2px)
+              dispDelta: 0.028, // whisper-delicate optical glass dispersion (no red/cyan glitch)
+              specular: 0.46
             }
           : {
-              bezelPx: 24,
-              scalePx: 74,
-              blurStd: 0.85,
-              dispDelta: 0.07,
-              specular: 0.85
+              bezelPx: 16,
+              scalePx: 40,
+              blurStd: 1.65,
+              dispDelta: 0.025,
+              specular: 0.42
             };
 
       const id = `lg-opt-${this.nextId++}`;
@@ -375,7 +374,7 @@
             in: "soft",
             ...box,
             type: "saturate",
-            values: "1.24",
+            values: "1.06",
             result: "vivid"
           })
         );
@@ -536,12 +535,12 @@
           ) + vec2(1e-5));
 
           float depth = max(-d, 0.0);
-          float bevel = min(20.0 * uDpr, min(hh.x, hh.y) * 0.82);
+          float bevel = min(14.0 * uDpr, min(hh.x, hh.y) * 0.72);
           float t = clamp(depth / max(bevel, 1.0), 0.0, 1.0);
-          float curve = pow(cos(t * 1.570796), 1.35);
+          float curve = pow(cos(t * 1.570796), 1.85);
 
-          vec2 refOff = -n * (curve * 26.0 * uDpr) - ((px - hc) / max(hh, vec2(1.0))) * (2.5 * uDpr);
-          vec2 disp = -n * (curve * 1.8 * uDpr);
+          vec2 refOff = -n * (curve * 16.0 * uDpr) - ((px - hc) / max(hh, vec2(1.0))) * (1.5 * uDpr);
+          vec2 disp = -n * (curve * 0.9 * uDpr);
 
           vec3 col = vec3(
             sampleBg(px + refOff + disp).r,
@@ -549,13 +548,13 @@
             sampleBg(px + refOff - disp).b
           );
           float luma = dot(col, vec3(0.299, 0.587, 0.114));
-          col = mix(vec3(luma), col, 1.18);
-          col = uLight > 0.5 ? mix(col, vec3(0.98, 0.99, 1.0), 0.34) : col * 0.86 + vec3(0.05);
+          col = mix(vec3(luma), col, 1.06);
+          col = uLight > 0.5 ? mix(col, vec3(0.98, 0.99, 1.0), 0.40) : col * 0.82 + vec3(0.055);
 
-          float rim = exp(-depth / (1.8 * uDpr));
-          float key = pow(max(dot(n, normalize(vec2(-0.62, -0.78))), 0.0), 2.2);
-          float opp = pow(max(dot(n, normalize(vec2(0.62, 0.78))), 0.0), 2.8);
-          col += vec3(1.0) * rim * (0.16 + key * 0.65 + opp * 0.25);
+          float rim = exp(-depth / (1.25 * uDpr));
+          float key = pow(max(dot(n, normalize(vec2(-0.62, -0.78))), 0.0), 2.4);
+          float opp = pow(max(dot(n, normalize(vec2(0.62, 0.78))), 0.0), 3.0);
+          col += vec3(1.0) * rim * (0.10 + key * 0.42 + opp * 0.16);
 
           gl_FragColor = vec4(mix(bg, col, inside), 1.0);
         }

@@ -153,12 +153,12 @@ body.light-theme .ambient-dim {
 [data-liquid-glass] {
   position: relative;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(14, 16, 22, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.32),
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+    0 10px 28px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
   transition:
     transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.22s ease,
@@ -167,11 +167,11 @@ body.light-theme .ambient-dim {
 }
 
 body.light-theme [data-liquid-glass] {
-  background: rgba(255, 255, 255, 0.34);
-  border-color: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.42);
+  border-color: rgba(255, 255, 255, 0.65);
   box-shadow:
-    0 12px 30px rgba(14, 20, 34, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 10px 26px rgba(14, 20, 34, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
     inset 0 -1px 0 rgba(14, 20, 34, 0.05);
 }
 
@@ -226,13 +226,13 @@ html:not(.lg-refract-active):not(.lg-webgl-active) [data-liquid-glass] {
   padding: 7px 10px 7px 14px;
   border-radius: var(--radius-pill);
   max-width: 100%;
-  background: rgba(12, 14, 20, 0.24);
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
+  background: rgba(14, 16, 22, 0.36);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.42);
 }
 
 body.light-theme .nav-capsule {
-  background: rgba(255, 255, 255, 0.46);
-  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.54);
+  text-shadow: 0 1px 6px rgba(255, 255, 255, 0.45);
 }
 
 .brand-link {
