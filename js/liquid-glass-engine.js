@@ -151,22 +151,22 @@
           topSheen;
 
         const edgeMask = Math.max(0, Math.min(1, 0.75 - d));
-        // Whisper-thin neutral structural anchor ONLY so pure-black regions still show glass silhouette
-        const alpha = Math.max(0, Math.min(1, extraSpec * 0.24 * edgeMask));
+        // Minimal structural rim anchor so pure-black backgrounds keep a delicate glass outline
+        const alpha = Math.max(0, Math.min(1, extraSpec * 0.16 * edgeMask));
 
         specData[idx4] = 255;
         specData[idx4 + 1] = 255;
         specData[idx4 + 2] = 255;
         specData[idx4 + 3] = Math.round(alpha * 255);
 
-        // Unified seamless ambient-light bevel caustics mask:
-        // Sharp concentrated edge lip + smooth 11px inner bevel bleed -> ONE solid crystal surface!
-        const envLip = Math.exp(-depth / 2.4);
-        const envBevelBleed = Math.exp(-depth / 11.5);
-        const dirMod = 0.78 + 0.22 * (primaryRim + secondaryRim * 0.65);
+        // Lush, unmistakable seamless ambient-light bevel caustics mask:
+        // Bright 3.2px curved crystal lip + smooth 14px inner bevel light-pipe bleed
+        const envLip = Math.exp(-depth / 3.2);
+        const envBevelBleed = Math.exp(-depth / 14.0);
+        const dirMod = 0.82 + 0.18 * (primaryRim + secondaryRim * 0.65);
         const envAlpha = Math.max(
           0,
-          Math.min(1, (envLip * 0.95 + envBevelBleed * 0.38) * dirMod * edgeMask)
+          Math.min(1, (envLip * 1.0 + envBevelBleed * 0.48) * dirMod * edgeMask)
         );
         envRimData[idx4] = 255;
         envRimData[idx4 + 1] = 255;
@@ -442,14 +442,25 @@
           })
         );
 
-        // Seamless Live Environment-Light Bevel Caustics:
-        // Derived directly from `refracted` (zero misalignment/discontinuity!) with wide silky
-        // ambient diffusion so bright taillights, sunset & sky flow smoothly across the curved lip
+        // Subtle interior optical dimming BEFORE adding ambient rim light so the colored
+        // rim shines ON TOP with zero dark CSS veil muting its brilliance!
+        const interiorDim = svgEl("feComponentTransfer", {
+          in: "vivid",
+          ...box,
+          result: "baseGlass"
+        });
+        interiorDim.appendChild(svgEl("feFuncR", { type: "linear", slope: "0.84", intercept: "0" }));
+        interiorDim.appendChild(svgEl("feFuncG", { type: "linear", slope: "0.84", intercept: "0" }));
+        interiorDim.appendChild(svgEl("feFuncB", { type: "linear", slope: "0.84", intercept: "0" }));
+        filter.appendChild(interiorDim);
+
+        // Vivid Seamless Live Environment-Light Bevel Caustics:
+        // Wide silky diffusion of refracted colors + rich chroma lift + true additive optical bloom
         filter.appendChild(
           svgEl("feGaussianBlur", {
             in: "refracted",
             ...box,
-            stdDeviation: 13.5,
+            stdDeviation: 14,
             edgeMode: "duplicate",
             result: "envDiffuse"
           })
@@ -459,7 +470,7 @@
             in: "envDiffuse",
             ...box,
             type: "saturate",
-            values: "2.35",
+            values: "3.2",
             result: "envSat"
           })
         );
@@ -468,11 +479,12 @@
           ...box,
           result: "envBoost"
         });
-        envTransfer.appendChild(svgEl("feFuncR", { type: "linear", slope: "2.15", intercept: "-0.04" }));
-        envTransfer.appendChild(svgEl("feFuncG", { type: "linear", slope: "2.15", intercept: "-0.04" }));
-        envTransfer.appendChild(svgEl("feFuncB", { type: "linear", slope: "2.15", intercept: "-0.04" }));
+        envTransfer.appendChild(svgEl("feFuncR", { type: "gamma", amplitude: "2.6", exponent: "0.82", offset: "-0.04" }));
+        envTransfer.appendChild(svgEl("feFuncG", { type: "gamma", amplitude: "2.6", exponent: "0.82", offset: "-0.04" }));
+        envTransfer.appendChild(svgEl("feFuncB", { type: "gamma", amplitude: "2.6", exponent: "0.82", offset: "-0.04" }));
         filter.appendChild(envTransfer);
-        // Mask glowing ambient light seamlessly onto the unified lip + inner bevel bleed
+
+        // Mask vivid ambient glow smoothly onto the curved crystal lip + 14px inner bevel bleed
         filter.appendChild(
           svgEl("feComposite", {
             in: "envBoost",
@@ -482,13 +494,17 @@
             result: "ambientRim"
           })
         );
-        // Blend luminous ambient bevel light + subtle neutral structural rim
+        // True additive optical light bloom so crimson/gold/cyan rim colors stay rich & saturated!
         filter.appendChild(
-          svgEl("feBlend", {
-            in: "vivid",
+          svgEl("feComposite", {
+            in: "baseGlass",
             in2: "ambientRim",
             ...box,
-            mode: "screen",
+            operator: "arithmetic",
+            k1: 0,
+            k2: 1,
+            k3: 0.92,
+            k4: 0,
             result: "withAmbientRim"
           })
         );
@@ -683,15 +699,16 @@
             sampleBg(px + refOff - vec2(0.0, 10.0) * uDpr)
           ) * 0.2;
           float envLuma = dot(envRaw, vec3(0.299, 0.587, 0.114));
-          vec3 envCol = max(mix(vec3(envLuma), envRaw, 2.35) * 2.05 - vec3(0.04), vec3(0.0));
-          float envRim = exp(-depth / (2.4 * uDpr)) * 0.92 + exp(-depth / (11.5 * uDpr)) * 0.36;
+          vec3 envSat = max(mix(vec3(envLuma), envRaw, 3.2), vec3(0.0));
+          vec3 envCol = max(pow(envSat, vec3(0.82)) * 2.4 - vec3(0.04), vec3(0.0));
+          float envRim = exp(-depth / (3.2 * uDpr)) * 1.0 + exp(-depth / (14.0 * uDpr)) * 0.48;
 
           float rimBand = exp(-depth / (2.6 * uDpr));
           float nDotL = dot(n, normalize(vec2(-0.68, -0.73)));
           float pRim = pow(clamp(nDotL * 0.62 + 0.38, 0.0, 1.0), 2.0);
           float sRim = pow(clamp(-nDotL * 0.62 + 0.38, 0.0, 1.0), 2.5) * 0.58;
-          col = 1.0 - (1.0 - col) * (1.0 - clamp(envCol * envRim, 0.0, 1.0));
-          col += vec3(1.0) * rimBand * (0.26 + pRim * 0.82 + sRim * 0.52) * 0.05;
+          col = clamp(col + envCol * envRim * 0.85, 0.0, 1.0);
+          col += vec3(1.0) * rimBand * (0.26 + pRim * 0.82 + sRim * 0.52) * 0.04;
 
           gl_FragColor = vec4(mix(bg, col, inside), 1.0);
         }

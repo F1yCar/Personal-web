@@ -186,8 +186,8 @@ body.light-theme .ambient-dim {
   --mx: 50%;
   --my: 50%;
   --glint-o: 0;
-  background: rgba(10, 12, 18, 0.24);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(10, 12, 18, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.05);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.34);
   transition:
     transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
@@ -288,8 +288,8 @@ html:not(.lg-refract-active):not(.lg-webgl-active) [data-liquid-glass] {
   padding: 7px 10px 7px 14px;
   border-radius: var(--radius-pill);
   max-width: 100%;
-  background: rgba(10, 12, 18, 0.28);
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
+  background: rgba(10, 12, 18, 0.08);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.52);
   animation: navDropIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
