@@ -1,217 +1,509 @@
-document.addEventListener('DOMContentLoaded', function() {
-    const themeToggle = document.getElementById('theme-toggle');
-    const body = document.body;
-    const icon = themeToggle ? themeToggle.querySelector('i') : null;
+/* ==========================================================================
+   F1y/Car — Minimalist Photography Monograph Controller
+   - Connects WebGL Optical Liquid Glass Compositor (refraction + dispersion)
+   - Chapter hover backdrop cross-fade
+   - Editorial / Contact Grid / Full Stream gallery layouts
+   - Full-bleed Museum Lightbox with lossless original PNG upgrade
+   ========================================================================== */
 
-    const galleries = {
-        artwork1: {
-            baseUrl: 'picture/Gallery/',
-            imageCount: 20,
-            title: '地平线5'
-        },
-        artwork2: {
-            baseUrl: 'picture/Gallery1/',
-            imageCount: 5,
-            title: '极限竞速'
-        },
-        artwork3: {
-            baseUrl: 'picture/Gallery2/',
-            imageCount: 15,
-            title: 'Horizon 6'
-        }
+(function () {
+  const GALLERIES = {
+    artwork1: {
+      id: "artwork1",
+      index: "01",
+      title: "Forza Horizon 5",
+      cn: "地平线 5",
+      location: "MEXICO",
+      thumbBase: "picture/thumbs/Gallery/",
+      origBase: "picture/Gallery/",
+      backdrop: "picture/thumbs/Gallery/horizon5-background.jpg",
+      imageCount: 20
+    },
+    artwork2: {
+      id: "artwork2",
+      index: "02",
+      title: "Forza Motorsport",
+      cn: "极限竞速",
+      location: "CIRCUIT",
+      thumbBase: "picture/thumbs/Gallery1/",
+      origBase: "picture/Gallery1/",
+      backdrop: "picture/thumbs/Gallery1/forza-background.jpg",
+      imageCount: 5
+    },
+    artwork3: {
+      id: "artwork3",
+      index: "03",
+      title: "Forza Horizon 6",
+      cn: "地平线 6",
+      location: "JAPAN",
+      thumbBase: "picture/thumbs/Gallery2/",
+      origBase: "picture/Gallery2/",
+      backdrop: "picture/thumbs/Gallery2/horizon6-background.jpg",
+      imageCount: 15
+    }
+  };
+
+  const SELECTED_FRAMES = [
+    { series: "03 · Forza Horizon 6", thumb: "picture/thumbs/Gallery2/image1.jpg", orig: "picture/Gallery2/image1.png", span: "span-7" },
+    { series: "01 · Forza Horizon 5", thumb: "picture/thumbs/Gallery/image1.jpg", orig: "picture/Gallery/image1.png", span: "span-5" },
+    { series: "02 · Forza Motorsport", thumb: "picture/thumbs/Gallery1/image1.jpg", orig: "picture/Gallery1/image1.png", span: "span-5" },
+    { series: "03 · Forza Horizon 6", thumb: "picture/thumbs/Gallery2/image5.jpg", orig: "picture/Gallery2/image5.png", span: "span-7" },
+    { series: "01 · Forza Horizon 5", thumb: "picture/thumbs/Gallery/image10.jpg", orig: "picture/Gallery/image10.png", span: "" },
+    { series: "03 · Forza Horizon 6", thumb: "picture/thumbs/Gallery2/image9.jpg", orig: "picture/Gallery2/image9.png", span: "" }
+  ];
+
+  let glassEngine = null;
+  let currentBackdropSrc = "";
+  let activeLayerIdx = 0;
+  let toastTimer = null;
+
+  function showToast(message) {
+    let toast = document.getElementById("lg-toast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.id = "lg-toast";
+      toast.className = "toast";
+      toast.setAttribute("data-glass-local", "");
+      document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 2000);
+  }
+
+  function setBackdrop(src) {
+    if (!src || src === currentBackdropSrc) return;
+    currentBackdropSrc = src;
+
+    const layers = document.querySelectorAll(".ambient-layer");
+    if (layers.length < 2) return;
+
+    const nextIdx = activeLayerIdx === 0 ? 1 : 0;
+    const nextLayer = layers[nextIdx];
+    const currLayer = layers[activeLayerIdx];
+
+    const img = new Image();
+    img.onload = () => {
+      if (currentBackdropSrc !== src) return;
+      nextLayer.style.backgroundImage = `url("${src}")`;
+      nextLayer.classList.add("active");
+      currLayer.classList.remove("active");
+      activeLayerIdx = nextIdx;
+    };
+    img.src = src;
+
+    if (glassEngine && glassEngine.setBackdropImage) {
+      glassEngine.setBackdropImage(src);
+    }
+  }
+
+  function initAmbientScroll() {
+    const layers = document.querySelectorAll(".ambient-layer");
+    const dim = document.getElementById("ambient-dim");
+    if (!layers.length) return;
+
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      const shift = (ratio - 0.5) * -32;
+      layers.forEach((l) => {
+        l.style.transform = `translate3d(0, ${shift.toFixed(1)}px, 0)`;
+      });
+      if (dim) {
+        const heroH = window.innerHeight * 0.82;
+        const dimOpacity = Math.min(1, Math.max(0, (window.scrollY - heroH * 0.2) / (heroH * 0.78)));
+        dim.style.opacity = dimOpacity.toFixed(3);
+      }
     };
 
-    function applyTheme() {
-        const savedTheme = localStorage.getItem('theme');
-        if (savedTheme) {
-            body.classList.remove('light-theme', 'dark-theme');
-            body.classList.add(savedTheme);
-            updateIcon(savedTheme === 'dark-theme');
-            return;
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(update);
         }
+      },
+      { passive: true }
+    );
+    update();
+  }
 
-        const prefersDarkScheme = window.matchMedia('(prefers-color-scheme: dark)');
-        setTheme(prefersDarkScheme.matches);
+  // ---------- Dark / Light Editorial Theme ----------
+  function initTheme() {
+    const saved = localStorage.getItem("f1ycar-theme");
+    const isLight = saved === "light";
+    applyTheme(isLight);
+
+    const toggleBtn = document.getElementById("theme-toggle");
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", () => {
+        const nextLight = !document.body.classList.contains("light-theme");
+        applyTheme(nextLight);
+        localStorage.setItem("f1ycar-theme", nextLight ? "light" : "dark");
+      });
     }
+  }
 
-    function setTheme(isDark) {
-        body.classList.remove('light-theme', 'dark-theme');
-        body.classList.add(isDark ? 'dark-theme' : 'light-theme');
-        localStorage.setItem('theme', isDark ? 'dark-theme' : 'light-theme');
-        updateIcon(isDark);
+  function applyTheme(isLight) {
+    document.body.classList.toggle("light-theme", isLight);
+    const sun = document.getElementById("icon-sun");
+    const moon = document.getElementById("icon-moon");
+    if (sun && moon) {
+      sun.style.display = isLight ? "none" : "block";
+      moon.style.display = isLight ? "block" : "none";
     }
+    if (glassEngine) {
+      glassEngine.setLightTheme(isLight);
+    }
+  }
 
-    function updateIcon(isDark) {
-        if (!icon) {
-            return;
+  // ---------- Universal Optical Liquid Glass Initialization ----------
+  function initOpticalGlass(initialBackdrop) {
+    initAmbientScroll();
+
+    if (window.createUniversalLiquidGlass) {
+      glassEngine = window.createUniversalLiquidGlass();
+      if (glassEngine) {
+        glassEngine.setLightTheme(document.body.classList.contains("light-theme"));
+        requestAnimationFrame(() => glassEngine.attachAll());
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(() => glassEngine.attachAll());
         }
-
-        icon.classList.remove('fa-moon', 'fa-sun');
-        icon.classList.add(isDark ? 'fa-sun' : 'fa-moon');
+      }
     }
 
-    applyTheme();
+    setBackdrop(initialBackdrop);
+  }
 
-    if (themeToggle) {
-        themeToggle.addEventListener('click', function() {
-            const isDark = body.classList.contains('dark-theme');
-            setTheme(!isDark);
-        });
+  // ---------- Home Editorial Interactions ----------
+  function initHome() {
+    const defaultBg = "picture/thumbs/main.jpg";
+
+    document.querySelectorAll(".chapter-spread[data-backdrop]").forEach((spread) => {
+      spread.addEventListener("mouseenter", () => {
+        if (spread.dataset.backdrop) setBackdrop(spread.dataset.backdrop);
+      });
+    });
+
+    const archiveSection = document.getElementById("archive");
+    if (archiveSection) {
+      archiveSection.addEventListener("mouseleave", () => setBackdrop(defaultBg));
     }
 
-    const prefersDarkScheme = window.matchMedia('(prefers-color-scheme: dark)');
-    if (prefersDarkScheme.addEventListener) {
-        prefersDarkScheme.addEventListener('change', function(e) {
-            if (!localStorage.getItem('theme')) {
-                setTheme(e.matches);
-            }
-        });
-    } else if (prefersDarkScheme.addListener) {
-        prefersDarkScheme.addListener(function(e) {
-            if (!localStorage.getItem('theme')) {
-                setTheme(e.matches);
-            }
-        });
-    }
+    const selectedGrid = document.getElementById("selected-grid");
+    if (selectedGrid) {
+      const items = SELECTED_FRAMES.map((item, idx) => ({
+        title: `NO. ${String(idx + 1).padStart(2, "0")} · ${item.series}`,
+        thumb: item.thumb,
+        orig: item.orig
+      }));
 
-    const photoGallery = document.getElementById('photo-gallery');
-    const currentPage = document.body.id;
-    if (photoGallery && galleries[currentPage]) {
-        loadImages(photoGallery, galleries[currentPage]);
-    }
-
-    function loadImages(photoGallery, gallery) {
-        if (gallery.imageCount === 0) {
-            const emptyState = document.createElement('p');
-            emptyState.className = 'gallery-empty';
-            emptyState.textContent = 'Horizon 6 作品正在整理中';
-            photoGallery.appendChild(emptyState);
-            return;
-        }
-
-        const loadMoreButton = document.createElement('button');
-        loadMoreButton.textContent = '加载更多';
-        loadMoreButton.className = 'load-more-button';
-        loadMoreButton.onclick = loadMoreImages;
-        photoGallery.after(loadMoreButton);
-
-        let loadedCount = 0;
-
-        function loadMoreImages() {
-            const remainingCount = gallery.imageCount - loadedCount;
-            const loadCount = Math.min(10, remainingCount);
-
-            for (let i = 1; i <= loadCount; i++) {
-                const imageNumber = loadedCount + i;
-                const img = document.createElement('img');
-                img.src = `${gallery.baseUrl}image${imageNumber}.png`;
-                img.alt = `${gallery.title} 照片 ${imageNumber}`;
-                img.loading = 'lazy';
-                img.onerror = function() {
-                    this.remove();
-                };
-                img.onclick = function() {
-                    showFullscreen(this.src);
-                };
-                photoGallery.appendChild(img);
-            }
-
-            loadedCount += loadCount;
-
-            if (loadedCount >= gallery.imageCount) {
-                loadMoreButton.style.display = 'none';
-            }
-        }
-
-        loadMoreImages();
-    }
-
-    function showFullscreen(src) {
-        const fullscreenContainer = document.createElement('div');
-        fullscreenContainer.className = 'fullscreen-container';
-        fullscreenContainer.innerHTML = `
-            <img src="${src}" alt="全屏图片">
-            <button class="close-fullscreen">&times;</button>
+      SELECTED_FRAMES.forEach((item, idx) => {
+        const fig = document.createElement("figure");
+        fig.className = `selected-item${item.span ? " " + item.span : ""}`;
+        fig.innerHTML = `
+          <div class="frame-box">
+            <img src="${item.thumb}" alt="${item.series}" loading="lazy" decoding="async" />
+          </div>
+          <figcaption class="frame-caption">
+            <span>NO. ${String(idx + 1).padStart(2, "0")} &nbsp;·&nbsp; ${item.series}</span>
+            <span class="frame-action">INSPECT ↗</span>
+          </figcaption>
         `;
-        document.body.appendChild(fullscreenContainer);
+        const img = fig.querySelector("img");
+        if (img.complete) img.classList.add("loaded");
+        else img.addEventListener("load", () => img.classList.add("loaded"));
 
-        const fullscreenImage = fullscreenContainer.querySelector('img');
-        let scale = 1;
-        let translateX = 0;
-        let translateY = 0;
-        let isDragging = false;
-        let dragStartX = 0;
-        let dragStartY = 0;
-        let startTranslateX = 0;
-        let startTranslateY = 0;
-        const previousOverflow = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
-        fullscreenImage.draggable = false;
-
-        function updateImageTransform() {
-            fullscreenImage.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
-            fullscreenImage.style.cursor = isDragging ? 'grabbing' : (scale > 1 ? 'grab' : 'zoom-in');
-        }
-
-        fullscreenContainer.addEventListener('wheel', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            const nextScale = scale + (e.deltaY < 0 ? 0.15 : -0.15);
-            scale = Math.min(Math.max(nextScale, 0.5), 4);
-            if (scale <= 1) {
-                translateX = 0;
-                translateY = 0;
-            }
-            updateImageTransform();
-        }, { passive: false });
-
-        fullscreenImage.addEventListener('pointerdown', function(e) {
-            e.preventDefault();
-            isDragging = true;
-            dragStartX = e.clientX;
-            dragStartY = e.clientY;
-            startTranslateX = translateX;
-            startTranslateY = translateY;
-            fullscreenImage.setPointerCapture(e.pointerId);
-            updateImageTransform();
-        });
-
-        fullscreenImage.addEventListener('pointermove', function(e) {
-            if (!isDragging) {
-                return;
-            }
-
-            e.preventDefault();
-            translateX = startTranslateX + e.clientX - dragStartX;
-            translateY = startTranslateY + e.clientY - dragStartY;
-            updateImageTransform();
-        });
-
-        function stopDragging(e) {
-            if (!isDragging) {
-                return;
-            }
-
-            isDragging = false;
-            if (e && fullscreenImage.hasPointerCapture(e.pointerId)) {
-                fullscreenImage.releasePointerCapture(e.pointerId);
-            }
-            updateImageTransform();
-        }
-
-        fullscreenImage.addEventListener('pointerup', stopDragging);
-        fullscreenImage.addEventListener('pointercancel', stopDragging);
-
-        function closeFullscreen() {
-            document.body.style.overflow = previousOverflow;
-            document.body.removeChild(fullscreenContainer);
-        }
-
-        fullscreenContainer.onclick = function(e) {
-            if (e.target === this || e.target.className === 'close-fullscreen') {
-                closeFullscreen();
-            }
-        };
+        fig.addEventListener("click", () => openLightbox(items, idx));
+        selectedGrid.appendChild(fig);
+      });
     }
-});
+  }
 
+  // ---------- Gallery Page Renderer ----------
+  function initGallery() {
+    const pageId = document.body.id;
+    const gallery = GALLERIES[pageId];
+    const grid = document.getElementById("photo-gallery");
+    if (!gallery || !grid) return;
+
+    const items = [];
+    for (let i = 1; i <= gallery.imageCount; i++) {
+      items.push({
+        title: `NO. ${String(i).padStart(2, "0")} · ${gallery.title}`,
+        thumb: `${gallery.thumbBase}image${i}.jpg`,
+        orig: `${gallery.origBase}image${i}.png`
+      });
+    }
+
+    items.forEach((item, idx) => {
+      const fig = document.createElement("figure");
+      fig.className = "gallery-item";
+      fig.innerHTML = `
+        <div class="frame-box">
+          <img src="${item.thumb}" alt="${item.title}" loading="lazy" decoding="async" />
+        </div>
+        <figcaption class="frame-caption">
+          <span>NO. ${String(idx + 1).padStart(2, "0")}</span>
+          <span class="frame-action">VIEW ↗</span>
+        </figcaption>
+      `;
+
+      const img = fig.querySelector("img");
+      if (img.complete) img.classList.add("loaded");
+      else img.addEventListener("load", () => img.classList.add("loaded"));
+      img.addEventListener("error", () => {
+        if (!img.dataset.retried) {
+          img.dataset.retried = "1";
+          img.src = item.orig;
+        }
+      });
+
+      fig.addEventListener("click", () => openLightbox(items, idx));
+      grid.appendChild(fig);
+    });
+
+    // Layout mode switcher (Editorial / Contact Grid / Full Stream)
+    document.querySelectorAll(".layout-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.mode || "editorial";
+        document.querySelectorAll(".layout-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        grid.classList.remove("mode-editorial", "mode-grid", "mode-stream");
+        grid.classList.add(`mode-${mode}`);
+      });
+    });
+  }
+
+  // ---------- Full-Bleed Museum Lightbox ----------
+  let lbItems = [];
+  let lbIndex = 0;
+  let lbScale = 1;
+  let lbTx = 0;
+  let lbTy = 0;
+  let lbDragging = false;
+  let lbStartX = 0;
+  let lbStartY = 0;
+  let lbOrigTx = 0;
+  let lbOrigTy = 0;
+
+  function ensureLightbox() {
+    let lb = document.getElementById("lg-lightbox");
+    if (lb) return lb;
+
+    lb = document.createElement("div");
+    lb.id = "lg-lightbox";
+    lb.className = "lightbox";
+    lb.innerHTML = `
+      <div class="lightbox-topbar">
+        <div class="lightbox-pill" data-glass-local>
+          <span id="lb-title">NO. 01</span>
+          <span id="lb-counter" style="opacity:0.55">01 / 01</span>
+          <span class="lightbox-res" id="lb-res"></span>
+        </div>
+        <div class="lightbox-controls" data-glass-local>
+          <button type="button" class="lb-btn" id="lb-zoom-out" aria-label="缩小">−</button>
+          <button type="button" class="lb-btn" id="lb-zoom-reset">100%</button>
+          <button type="button" class="lb-btn" id="lb-zoom-in" aria-label="放大">+</button>
+          <a class="lb-btn" id="lb-download" download>原图</a>
+          <button type="button" class="lb-btn" id="lb-close" aria-label="关闭">✕</button>
+        </div>
+      </div>
+      <div class="lightbox-stage" id="lb-stage">
+        <button type="button" class="lightbox-nav prev" id="lb-prev" data-glass-local aria-label="上一张">‹</button>
+        <img class="lightbox-img" id="lb-img" alt="作品大图" draggable="false" />
+        <button type="button" class="lightbox-nav next" id="lb-next" data-glass-local aria-label="下一张">›</button>
+      </div>
+      <div class="lightbox-strip" id="lb-strip" data-glass-local></div>
+    `;
+    document.body.appendChild(lb);
+
+    const img = lb.querySelector("#lb-img");
+    const stage = lb.querySelector("#lb-stage");
+
+    const applyTransform = () => {
+      img.style.transform = `translate(${lbTx}px, ${lbTy}px) scale(${lbScale})`;
+      img.style.cursor = lbDragging ? "grabbing" : lbScale > 1 ? "grab" : "zoom-in";
+      lb.querySelector("#lb-zoom-reset").textContent = `${Math.round(lbScale * 100)}%`;
+    };
+
+    const setScale = (next) => {
+      lbScale = Math.min(4, Math.max(0.5, next));
+      if (lbScale <= 1) {
+        lbTx = 0;
+        lbTy = 0;
+      }
+      applyTransform();
+    };
+
+    lb.querySelector("#lb-close").addEventListener("click", closeLightbox);
+    lb.querySelector("#lb-prev").addEventListener("click", () => stepLightbox(-1));
+    lb.querySelector("#lb-next").addEventListener("click", () => stepLightbox(1));
+    lb.querySelector("#lb-zoom-in").addEventListener("click", () => setScale(lbScale + 0.35));
+    lb.querySelector("#lb-zoom-out").addEventListener("click", () => setScale(lbScale - 0.35));
+    lb.querySelector("#lb-zoom-reset").addEventListener("click", () => setScale(1));
+
+    img.addEventListener("dblclick", () => setScale(lbScale > 1.2 ? 1 : 2.2));
+    stage.addEventListener(
+      "wheel",
+      (e) => {
+        e.preventDefault();
+        setScale(lbScale + (e.deltaY < 0 ? 0.18 : -0.18));
+      },
+      { passive: false }
+    );
+
+    img.addEventListener("pointerdown", (e) => {
+      if (lbScale <= 1) return;
+      e.preventDefault();
+      lbDragging = true;
+      lbStartX = e.clientX;
+      lbStartY = e.clientY;
+      lbOrigTx = lbTx;
+      lbOrigTy = lbTy;
+      img.setPointerCapture(e.pointerId);
+      applyTransform();
+    });
+
+    img.addEventListener("pointermove", (e) => {
+      if (!lbDragging) return;
+      lbTx = lbOrigTx + (e.clientX - lbStartX);
+      lbTy = lbOrigTy + (e.clientY - lbStartY);
+      applyTransform();
+    });
+
+    const stopDrag = (e) => {
+      if (!lbDragging) return;
+      lbDragging = false;
+      if (e && img.hasPointerCapture(e.pointerId)) img.releasePointerCapture(e.pointerId);
+      applyTransform();
+    };
+    img.addEventListener("pointerup", stopDrag);
+    img.addEventListener("pointercancel", stopDrag);
+
+    stage.addEventListener("click", (e) => {
+      if (e.target === stage) closeLightbox();
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (!lb.classList.contains("open")) return;
+      if (e.key === "Escape") closeLightbox();
+      else if (e.key === "ArrowLeft") stepLightbox(-1);
+      else if (e.key === "ArrowRight") stepLightbox(1);
+      else if (e.key === "+" || e.key === "=") setScale(lbScale + 0.3);
+      else if (e.key === "-") setScale(lbScale - 0.3);
+      else if (e.key === "0") setScale(1);
+    });
+
+    return lb;
+  }
+
+  function renderLightboxItem() {
+    const lb = ensureLightbox();
+    const item = lbItems[lbIndex];
+    if (!item) return;
+
+    lbScale = 1;
+    lbTx = 0;
+    lbTy = 0;
+
+    const img = lb.querySelector("#lb-img");
+    const res = lb.querySelector("#lb-res");
+    img.style.transform = "translate(0px, 0px) scale(1)";
+    img.style.cursor = "zoom-in";
+
+    lb.querySelector("#lb-title").textContent = item.title;
+    lb.querySelector("#lb-counter").textContent = `${String(lbIndex + 1).padStart(2, "0")} / ${String(lbItems.length).padStart(2, "0")}`;
+    lb.querySelector("#lb-zoom-reset").textContent = "100%";
+
+    const dl = lb.querySelector("#lb-download");
+    dl.href = item.orig;
+    dl.setAttribute("download", item.orig.split("/").pop() || "photo.png");
+
+    img.src = item.thumb;
+    res.textContent = "LOADING PNG…";
+
+    const fullImg = new Image();
+    fullImg.onload = () => {
+      if (lbItems[lbIndex] === item) {
+        img.src = item.orig;
+        res.textContent = `${fullImg.naturalWidth} × ${fullImg.naturalHeight}`;
+      }
+    };
+    fullImg.src = item.orig;
+
+    lb.querySelectorAll(".lightbox-thumb").forEach((t, i) => {
+      t.classList.toggle("active", i === lbIndex);
+      if (i === lbIndex) t.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    });
+  }
+
+  function openLightbox(items, startIndex) {
+    lbItems = items;
+    lbIndex = startIndex;
+    const lb = ensureLightbox();
+    const strip = lb.querySelector("#lb-strip");
+    strip.innerHTML = "";
+
+    items.forEach((item, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `lightbox-thumb${i === startIndex ? " active" : ""}`;
+      btn.innerHTML = `<img src="${item.thumb}" alt="${item.title}" loading="lazy" />`;
+      btn.addEventListener("click", () => {
+        lbIndex = i;
+        renderLightboxItem();
+      });
+      strip.appendChild(btn);
+    });
+
+    document.body.style.overflow = "hidden";
+    lb.classList.add("open");
+    renderLightboxItem();
+  }
+
+  function stepLightbox(delta) {
+    if (!lbItems.length) return;
+    lbIndex = (lbIndex + delta + lbItems.length) % lbItems.length;
+    renderLightboxItem();
+  }
+
+  function closeLightbox() {
+    const lb = document.getElementById("lg-lightbox");
+    if (lb) lb.classList.remove("open");
+    document.body.style.overflow = "";
+  }
+
+  // ---------- One-click Copy Email ----------
+  function initEmailCopy() {
+    document.querySelectorAll(".email-copy-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const email = btn.dataset.email || "F1yCar@outlook.com";
+        try {
+          await navigator.clipboard.writeText(email);
+          showToast(`COPIED · ${email}`);
+        } catch {
+          window.location.href = `mailto:${email}`;
+        }
+      });
+    });
+  }
+
+  // ---------- Bootstrap ----------
+  document.addEventListener("DOMContentLoaded", () => {
+    initTheme();
+    initHome();
+    initGallery();
+    initEmailCopy();
+
+    const pageId = document.body.id;
+    const initialBg = GALLERIES[pageId]
+      ? GALLERIES[pageId].backdrop
+      : "picture/thumbs/main.jpg";
+
+    initOpticalGlass(initialBg);
+  });
+})();

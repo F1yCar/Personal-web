@@ -1,75 +1,116 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Horizon 6 作品展示 - F1y/Car</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="artwork3.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="F1y/Car — Series 03: Forza Horizon 6 4K 摄影画册。" />
+  <title>03 · Forza Horizon 6 — F1y/Car</title>
+  <link rel="icon" href="logo.png" type="image/png" />
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body id="artwork3">
-    <div class="transition-overlay"></div>
-    <header>
-        <nav class="container">
-            <a href="index.html" class="logo">F1y/Car</a>
-            <ul>
-                <li><a href="index.html#home">主页</a></li>
-                <li><a href="index.html#works">作品</a></li>
-            </ul>
-            <button id="theme-toggle" aria-label="切换主题">
-                <i class="fas fa-moon"></i>
-            </button>
-        </nav>
+  <div class="ambient-stage" aria-hidden="true">
+    <div class="ambient-layer active" style="background-image:url('picture/thumbs/Gallery2/horizon6-background.jpg')"></div>
+    <div class="ambient-layer"></div>
+    <div class="ambient-scrim"></div>
+    <div class="ambient-dim" id="ambient-dim"></div>
+  </div>
+
+  <div class="page-shell">
+    <header class="nav-wrap">
+      <nav class="nav-capsule" data-liquid-glass aria-label="主导航">
+        <a href="index.html" class="brand-link">
+          <img src="logo.png" alt="F1y/Car" class="brand-logo" />
+          <span>F1y/Car</span>
+        </a>
+        <span class="nav-sep" aria-hidden="true"></span>
+        <ul class="nav-links">
+          <li><a href="index.html" class="nav-link">概览</a></li>
+          <li><a href="artwork1.html" class="nav-link"><span class="nav-num">01</span>Horizon 5</a></li>
+          <li><a href="artwork2.html" class="nav-link"><span class="nav-num">02</span>Motorsport</a></li>
+          <li><a href="artwork3.html" class="nav-link active"><span class="nav-num">03</span>Horizon 6</a></li>
+        </ul>
+        <button type="button" class="theme-btn" id="theme-toggle" title="切换明暗外观" aria-label="切换明暗外观">
+          <svg id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg id="icon-moon" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+      </nav>
     </header>
 
     <main>
-        <section id="artwork-hero" class="hero">
-            <h1>Horizon 6</h1>
-            <p>全新旅程，等待发车</p>
-        </section>
-
-        <section id="artwork-details" class="content-section">
-            <h2>精选照片</h2>
-            <div id="photo-gallery" class="photo-gallery">
+      <section class="cover chapter-cover">
+        <div class="container">
+          <div class="cover-bar">
+            <div>
+              <p class="cover-kicker">SERIES 03 / 03 &nbsp;·&nbsp; JAPAN</p>
+              <h1 class="cover-title">Forza Horizon 6</h1>
+              <p class="cover-sub">地平线 6 &nbsp;·&nbsp; 15 FRAMES &nbsp;·&nbsp; 3840 × 2160 4K PNG</p>
             </div>
-        </section>
+            <div class="cover-actions">
+              <a href="#gallery" class="glass-pill" data-liquid-glass>
+                <span>开始阅览</span>
+                <span class="pill-meta">15 FRAMES ↓</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="gallery-section" id="gallery">
+        <div class="container">
+          <div class="gallery-toolbar">
+            <div class="glass-seg" data-liquid-glass>
+              <a href="artwork1.html" class="seg-item">01 Horizon 5</a>
+              <a href="artwork2.html" class="seg-item">02 Motorsport</a>
+              <a href="artwork3.html" class="seg-item active">03 Horizon 6</a>
+            </div>
+            <div class="glass-seg" data-liquid-glass>
+              <button type="button" class="seg-item layout-btn active" data-mode="editorial">杂志排布</button>
+              <button type="button" class="seg-item layout-btn" data-mode="grid">胶片墙</button>
+              <button type="button" class="seg-item layout-btn" data-mode="stream">大图流</button>
+            </div>
+          </div>
+
+          <div class="photo-gallery mode-editorial" id="photo-gallery"></div>
+
+          <div class="next-series">
+            <div>
+              <p class="next-label">BACK TO SERIES · 01 / 03</p>
+              <h2 class="next-title">Forza Horizon 5 · 地平线 5</h2>
+            </div>
+            <a href="artwork1.html" class="glass-pill" data-liquid-glass>
+              <span>返回第一系列</span>
+              <span class="pill-meta">→</span>
+            </a>
+          </div>
+        </div>
+      </section>
     </main>
 
-    <footer>
-        <div class="container">
-            <div class="footer-content">
-                <div class="footer-logo">
-                    <h3>F1y/Car</h3>
-                    <p>灵动瞬间，定格永恒</p>
-                </div>
-                <div class="footer-links">
-                    <h4>快速链接</h4>
-                    <ul>
-                        <li><a href="index.html#home">主页</a></li>
-                        <li><a href="index.html#works">作品</a></li>
-                    </ul>
-                </div>
-                <div class="footer-contact">
-                    <h4>联系方式</h4>
-                    <p>邮箱: F1yCar@outlook.com</p>
-                </div>
-                <div class="footer-social">
-                    <h4>关注我</h4>
-                    <div class="social-icons">
-                        <a href="https://github.com/F1yCar" target="_blank" aria-label="GitHub"><i class="fab fa-github"></i></a>
-                        <a href="https://www.douyin.com/user/self?from_tab_name=main" target="_blank" aria-label="抖音"><i class="fab fa-tiktok"></i></a>
-                        <a href="https://space.bilibili.com/588127873" target="_blank" aria-label="哔哩哔哩"><i class="fab fa-bilibili"></i></a>
-                    </div>
-                </div>
-            </div>
-            <div class="footer-bottom">
-                <p>&copy; 2023 F1y/Car. 保留所有权利。</p>
-            </div>
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-bar" data-liquid-glass>
+          <div class="footer-left">
+            <span class="footer-mark">F1y/Car</span>
+            <span class="footer-copy">© 2026</span>
+          </div>
+          <div class="footer-links">
+            <button type="button" class="footer-link email-copy-btn" data-email="F1yCar@outlook.com" title="点击复制邮箱">F1yCar@outlook.com</button>
+            <a class="footer-link" href="https://github.com/F1yCar" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a class="footer-link" href="https://www.douyin.com/user/self?from_tab_name=main" target="_blank" rel="noopener noreferrer">抖音</a>
+            <a class="footer-link" href="https://space.bilibili.com/588127873" target="_blank" rel="noopener noreferrer">Bilibili</a>
+          </div>
         </div>
+      </div>
     </footer>
+  </div>
 
-    <script src="https://kit.fontawesome.com/1058b31ab1.js" crossorigin="anonymous"></script>
-    <script src="script.js"></script>
+  <script src="js/liquid-glass-engine.js?v=5"></script>
+  <script src="script.js?v=5"></script>
 </body>
 </html>
-

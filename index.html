@@ -1,94 +1,212 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>F1y/Car - 个人网站</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="F1y/Car — 虚拟汽车摄影画册，收录 Forza Horizon 5、Forza Motorsport 与 Forza Horizon 6 系列作品。" />
+  <title>F1y/Car · Automotive Photography</title>
+  <link rel="icon" href="logo.png" type="image/png" />
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
-<body>
-    <div class="transition-overlay"></div>
-    <header>
-        <nav class="container">
-            <a href="#" class="logo">F1y/Car</a>
-            <ul>
-                <li><a href="#home">主页</a></li>
-                <li><a href="#works">作品</a></li>
-            </ul>
-            <button id="theme-toggle" aria-label="切换主题">
-                <i class="fas fa-moon"></i>
-            </button>
-        </nav>
+<body id="home">
+  <div class="ambient-stage" aria-hidden="true">
+    <div class="ambient-layer active" style="background-image:url('picture/thumbs/main.jpg')"></div>
+    <div class="ambient-layer"></div>
+    <div class="ambient-scrim"></div>
+    <div class="ambient-dim" id="ambient-dim"></div>
+  </div>
+
+  <div class="page-shell">
+    <!-- Floating Optical Liquid Glass Header -->
+    <header class="nav-wrap">
+      <nav class="nav-capsule" data-liquid-glass aria-label="主导航">
+        <a href="index.html" class="brand-link">
+          <img src="logo.png" alt="F1y/Car" class="brand-logo" />
+          <span>F1y/Car</span>
+        </a>
+        <span class="nav-sep" aria-hidden="true"></span>
+        <ul class="nav-links">
+          <li><a href="index.html" class="nav-link active">概览</a></li>
+          <li><a href="artwork1.html" class="nav-link"><span class="nav-num">01</span>Horizon 5</a></li>
+          <li><a href="artwork2.html" class="nav-link"><span class="nav-num">02</span>Motorsport</a></li>
+          <li><a href="artwork3.html" class="nav-link"><span class="nav-num">03</span>Horizon 6</a></li>
+        </ul>
+        <button type="button" class="theme-btn" id="theme-toggle" title="切换明暗外观" aria-label="切换明暗外观">
+          <svg id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg id="icon-moon" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+      </nav>
     </header>
 
     <main>
-        <section id="home" class="hero">
-            <h1>F1y/Car</h1>
-            <p>灵动瞬间，定格永恒</p>
-            <a href="#works" class="cta-button" id="view-works-btn">查看作品</a>
-        </section>
-
-        <section id="works" class="content-section">
-            <h2>作品展示</h2>
-            <div class="works-grid" id="works-grid">
-                <a href="artwork1.html" class="work-item">
-                    <img src="picture/artwork/Forza Horizon 5.png" alt="地平线5">
-                    <div class="work-item-overlay">
-                        <div class="work-item-text">地平线5</div>
-                    </div>
-                </a>
-                <a href="artwork2.html" class="work-item">
-                    <img src="picture/artwork/Forza Motorsport.png" alt="极限竞速">
-                    <div class="work-item-overlay">
-                        <div class="work-item-text">极限竞速</div>
-                    </div>
-                </a>
-                <a href="artwork3.html" class="work-item">
-                    <img src="picture/Gallery2/horizon6-background.png" alt="Horizon 6">
-                    <div class="work-item-overlay">
-                        <div class="work-item-text">Horizon 6</div>
-                    </div>
-                </a>
+      <!-- Full-Bleed Unobstructed Cover -->
+      <section class="cover">
+        <div class="container">
+          <div class="cover-bar">
+            <div>
+              <p class="cover-kicker">AUTOMOTIVE PHOTOGRAPHY · ARCHIVE</p>
+              <h1 class="cover-title">F1y/Car</h1>
+              <p class="cover-sub">虚拟车影画册 · 03 系列 · 40 幅成片</p>
             </div>
-        </section>
+            <div class="cover-actions">
+              <a href="#archive" class="glass-pill" data-liquid-glass>
+                <span>浏览作品系列</span>
+                <span class="pill-meta">01 — 03 ↓</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Editorial Monograph Chapters -->
+      <section class="editorial-section" id="archive">
+        <div class="container">
+          <div class="section-bar">
+            <div class="section-heading">
+              <span class="section-index">ARCHIVE</span>
+              <h2 class="section-title">作品系列</h2>
+            </div>
+            <span class="section-meta">03 SERIES · 40 FRAMES</span>
+          </div>
+
+          <div class="chapters-list">
+            <!-- Chapter 01 -->
+            <article class="chapter-spread" data-backdrop="picture/thumbs/Gallery/horizon5-background.jpg">
+              <a href="artwork1.html" class="chapter-lead">
+                <img src="picture/thumbs/artwork/Forza Horizon 5.jpg" alt="Forza Horizon 5" loading="lazy" />
+              </a>
+              <div class="chapter-side">
+                <div class="chapter-header">
+                  <span class="chapter-num">SERIES 01 / 03</span>
+                  <h3 class="chapter-title">Forza Horizon 5</h3>
+                  <p class="chapter-meta-line">地平线 5 &nbsp;·&nbsp; MEXICO &nbsp;·&nbsp; 20 FRAMES</p>
+                </div>
+
+                <div class="chapter-contact">
+                  <a href="artwork1.html" class="contact-thumb">
+                    <img src="picture/thumbs/Gallery/image1.jpg" alt="Forza Horizon 5 #01" loading="lazy" />
+                  </a>
+                  <a href="artwork1.html" class="contact-thumb">
+                    <img src="picture/thumbs/Gallery/image10.jpg" alt="Forza Horizon 5 #10" loading="lazy" />
+                  </a>
+                </div>
+
+                <div class="chapter-foot">
+                  <span class="chapter-foot-note">1920 × 1080 PNG</span>
+                  <a href="artwork1.html" class="glass-pill" data-liquid-glass>
+                    <span>进入画册</span>
+                    <span class="pill-meta">→</span>
+                  </a>
+                </div>
+              </div>
+            </article>
+
+            <!-- Chapter 02 (Mirrored Editorial Spread) -->
+            <article class="chapter-spread reverse" data-backdrop="picture/thumbs/Gallery1/forza-background.jpg">
+              <a href="artwork2.html" class="chapter-lead">
+                <img src="picture/thumbs/artwork/Forza Motorsport.jpg" alt="Forza Motorsport" loading="lazy" />
+              </a>
+              <div class="chapter-side">
+                <div class="chapter-header">
+                  <span class="chapter-num">SERIES 02 / 03</span>
+                  <h3 class="chapter-title">Forza Motorsport</h3>
+                  <p class="chapter-meta-line">极限竞速 &nbsp;·&nbsp; CIRCUIT &nbsp;·&nbsp; 05 FRAMES</p>
+                </div>
+
+                <div class="chapter-contact">
+                  <a href="artwork2.html" class="contact-thumb">
+                    <img src="picture/thumbs/Gallery1/image1.jpg" alt="Forza Motorsport #01" loading="lazy" />
+                  </a>
+                  <a href="artwork2.html" class="contact-thumb">
+                    <img src="picture/thumbs/Gallery1/image3.jpg" alt="Forza Motorsport #03" loading="lazy" />
+                  </a>
+                </div>
+
+                <div class="chapter-foot">
+                  <span class="chapter-foot-note">1920 × 1080 PNG</span>
+                  <a href="artwork2.html" class="glass-pill" data-liquid-glass>
+                    <span>进入画册</span>
+                    <span class="pill-meta">→</span>
+                  </a>
+                </div>
+              </div>
+            </article>
+
+            <!-- Chapter 03 -->
+            <article class="chapter-spread" data-backdrop="picture/thumbs/Gallery2/horizon6-background.jpg">
+              <a href="artwork3.html" class="chapter-lead">
+                <img src="picture/thumbs/Gallery2/horizon6-background.jpg" alt="Forza Horizon 6" loading="lazy" />
+              </a>
+              <div class="chapter-side">
+                <div class="chapter-header">
+                  <span class="chapter-num">SERIES 03 / 03</span>
+                  <h3 class="chapter-title">Forza Horizon 6</h3>
+                  <p class="chapter-meta-line">地平线 6 &nbsp;·&nbsp; JAPAN &nbsp;·&nbsp; 15 FRAMES</p>
+                </div>
+
+                <div class="chapter-contact">
+                  <a href="artwork3.html" class="contact-thumb">
+                    <img src="picture/thumbs/Gallery2/image1.jpg" alt="Forza Horizon 6 #01" loading="lazy" />
+                  </a>
+                  <a href="artwork3.html" class="contact-thumb">
+                    <img src="picture/thumbs/Gallery2/image5.jpg" alt="Forza Horizon 6 #05" loading="lazy" />
+                  </a>
+                </div>
+
+                <div class="chapter-foot">
+                  <span class="chapter-foot-note">3840 × 2160 4K PNG</span>
+                  <a href="artwork3.html" class="glass-pill" data-liquid-glass>
+                    <span>进入画册</span>
+                    <span class="pill-meta">→</span>
+                  </a>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Selected Editorial Contact Sheet -->
+      <section class="editorial-section" id="selected">
+        <div class="container">
+          <div class="section-bar">
+            <div class="section-heading">
+              <span class="section-index">SELECTED</span>
+              <h2 class="section-title">精选画幅</h2>
+            </div>
+            <span class="section-meta">CLICK TO INSPECT</span>
+          </div>
+
+          <div class="selected-grid" id="selected-grid"></div>
+        </div>
+      </section>
     </main>
 
-    <footer>
-        <div class="container">
-            <div class="footer-content">
-                <div class="footer-logo">
-                    <h3>F1y/Car</h3>
-                    <p>灵动瞬间，定格永恒</p>
-                </div>
-                <div class="footer-links">
-                    <h4>快速链接</h4>
-                    <ul>
-                        <li><a href="#home">主页</a></li>
-                        <li><a href="#works">作品</a></li>
-                    </ul>
-                </div>
-                <div class="footer-contact">
-                    <h4>联系方式</h4>
-                    <p>邮箱: F1yCar@outlook.com</p>
-                </div>
-                <div class="footer-social">
-                    <h4>关注我</h4>
-                    <div class="social-icons">
-                        <a href="https://github.com/F1yCar" target="_blank" aria-label="GitHub"><i class="fab fa-github"></i></a>
-                        <a href="https://www.douyin.com/user/self?from_tab_name=main" target="_blank" aria-label="抖音"><i class="fab fa-tiktok"></i></a>
-                        <a href="https://space.bilibili.com/588127873" target="_blank" aria-label="哔哩哔哩"><i class="fab fa-bilibili"></i></a>
-                    </div>
-                </div>
-            </div>
-            <div class="footer-bottom">
-                <p>&copy; 2023 F1y/Car. 保留所有权利。</p>
-            </div>
+    <!-- Minimal Colophon Footer -->
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-bar" data-liquid-glass>
+          <div class="footer-left">
+            <span class="footer-mark">F1y/Car</span>
+            <span class="footer-copy">© 2026</span>
+          </div>
+          <div class="footer-links">
+            <button type="button" class="footer-link email-copy-btn" data-email="F1yCar@outlook.com" title="点击复制邮箱">F1yCar@outlook.com</button>
+            <a class="footer-link" href="https://github.com/F1yCar" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a class="footer-link" href="https://www.douyin.com/user/self?from_tab_name=main" target="_blank" rel="noopener noreferrer">抖音</a>
+            <a class="footer-link" href="https://space.bilibili.com/588127873" target="_blank" rel="noopener noreferrer">Bilibili</a>
+          </div>
         </div>
+      </div>
     </footer>
+  </div>
 
-    <!-- 添加Font Awesome图标库 -->
-    <script src="https://kit.fontawesome.com/1058b31ab1.js" crossorigin="anonymous"></script>
-    <script src="script.js"></script>
+  <script src="js/liquid-glass-engine.js?v=5"></script>
+  <script src="script.js?v=5"></script>
 </body>
 </html>
-
