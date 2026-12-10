@@ -151,22 +151,21 @@
           topSheen;
 
         const edgeMask = Math.max(0, Math.min(1, 0.75 - d));
-        // Minimal structural rim anchor so pure-black backgrounds keep a delicate glass outline
-        const alpha = Math.max(0, Math.min(1, extraSpec * 0.16 * edgeMask));
+        // Minimal neutral rim anchor for pitch-black areas
+        const alpha = Math.max(0, Math.min(1, extraSpec * 0.14 * edgeMask));
 
         specData[idx4] = 255;
         specData[idx4 + 1] = 255;
         specData[idx4 + 2] = 255;
         specData[idx4 + 3] = Math.round(alpha * 255);
 
-        // Lush, unmistakable seamless ambient-light bevel caustics mask:
-        // Bright 3.2px curved crystal lip + smooth 14px inner bevel light-pipe bleed
-        const envLip = Math.exp(-depth / 3.2);
-        const envBevelBleed = Math.exp(-depth / 14.0);
-        const dirMod = 0.82 + 0.18 * (primaryRim + secondaryRim * 0.65);
+        // Crisp chamfered-rim-only ambient light mask (2.2px optical edge lip — keeps glass interior dark!)
+        const envLip = Math.exp(-depth / 2.2);
+        const envMicroFade = Math.exp(-depth / 4.8);
+        const dirMod = 0.85 + 0.15 * (primaryRim + secondaryRim * 0.65);
         const envAlpha = Math.max(
           0,
-          Math.min(1, (envLip * 1.0 + envBevelBleed * 0.48) * dirMod * edgeMask)
+          Math.min(1, (envLip * 0.92 + envMicroFade * 0.14) * dirMod * edgeMask)
         );
         envRimData[idx4] = 255;
         envRimData[idx4 + 1] = 255;
@@ -226,6 +225,7 @@
       this.elIdMap = new WeakMap();
       this.nextId = 1;
       this.observer = null;
+      this.isLightTheme = false;
 
       // Keep SVG host 1x1 opacity:0 (some Chromium versions skip feImage inside 0x0 SVG)
       this.svg = svgEl("svg", { id: "lg-svg-defs", "aria-hidden": "true", width: 1, height: 1 });
@@ -239,14 +239,20 @@
       console.info("[F1y/Car LiquidGlass] mode=chromium-dom-refraction");
     }
 
-    setLightTheme() {}
+    setLightTheme(isLight) {
+      const next = !!isLight;
+      if (this.isLightTheme === next) return;
+      this.isLightTheme = next;
+      this.attachAll();
+    }
     setBackdropImage() {}
 
     getOrCreateFilter(w, h, r, variant) {
       const qw = Math.max(24, Math.ceil(w));
       const qh = Math.max(24, Math.ceil(h));
       const qr = Math.round(Math.min(r, Math.min(qw, qh) * 0.5));
-      const key = `${qw}x${qh}r${qr}_${variant}`;
+      const themeKey = this.isLightTheme ? "light" : "dark";
+      const key = `${qw}x${qh}r${qr}_${variant}_${themeKey}`;
 
       if (this.filterCache.has(key)) {
         return this.filterCache.get(key);
@@ -442,25 +448,26 @@
           })
         );
 
-        // Subtle interior optical dimming BEFORE adding ambient rim light so the colored
-        // rim shines ON TOP with zero dark CSS veil muting its brilliance!
+        // Theme-tuned interior clarity BEFORE adding the colored ambient rim:
+        // Dark mode stays sleek & smoked (0.72) while the 2.2px rim catches pure saturated ambient color!
+        const isLight = themeKey === "light";
+        const interiorSlope = isLight ? "1.02" : "0.72";
         const interiorDim = svgEl("feComponentTransfer", {
           in: "vivid",
           ...box,
           result: "baseGlass"
         });
-        interiorDim.appendChild(svgEl("feFuncR", { type: "linear", slope: "0.84", intercept: "0" }));
-        interiorDim.appendChild(svgEl("feFuncG", { type: "linear", slope: "0.84", intercept: "0" }));
-        interiorDim.appendChild(svgEl("feFuncB", { type: "linear", slope: "0.84", intercept: "0" }));
+        interiorDim.appendChild(svgEl("feFuncR", { type: "linear", slope: interiorSlope, intercept: "0" }));
+        interiorDim.appendChild(svgEl("feFuncG", { type: "linear", slope: interiorSlope, intercept: "0" }));
+        interiorDim.appendChild(svgEl("feFuncB", { type: "linear", slope: interiorSlope, intercept: "0" }));
         filter.appendChild(interiorDim);
 
-        // Vivid Seamless Live Environment-Light Bevel Caustics:
-        // Wide silky diffusion of refracted colors + rich chroma lift + true additive optical bloom
+        // Pure Saturated Ambient-Light Chamfer Rim (high chroma, controlled luminance — NEVER whiteout!)
         filter.appendChild(
           svgEl("feGaussianBlur", {
             in: "refracted",
             ...box,
-            stdDeviation: 14,
+            stdDeviation: 8.5,
             edgeMode: "duplicate",
             result: "envDiffuse"
           })
@@ -470,7 +477,7 @@
             in: "envDiffuse",
             ...box,
             type: "saturate",
-            values: "3.2",
+            values: isLight ? "2.4" : "3.8",
             result: "envSat"
           })
         );
@@ -479,12 +486,13 @@
           ...box,
           result: "envBoost"
         });
-        envTransfer.appendChild(svgEl("feFuncR", { type: "gamma", amplitude: "2.6", exponent: "0.82", offset: "-0.04" }));
-        envTransfer.appendChild(svgEl("feFuncG", { type: "gamma", amplitude: "2.6", exponent: "0.82", offset: "-0.04" }));
-        envTransfer.appendChild(svgEl("feFuncB", { type: "gamma", amplitude: "2.6", exponent: "0.82", offset: "-0.04" }));
+        const rimGain = isLight ? "1.15" : "1.58";
+        envTransfer.appendChild(svgEl("feFuncR", { type: "linear", slope: rimGain, intercept: "-0.04" }));
+        envTransfer.appendChild(svgEl("feFuncG", { type: "linear", slope: rimGain, intercept: "-0.04" }));
+        envTransfer.appendChild(svgEl("feFuncB", { type: "linear", slope: rimGain, intercept: "-0.04" }));
         filter.appendChild(envTransfer);
 
-        // Mask vivid ambient glow smoothly onto the curved crystal lip + 14px inner bevel bleed
+        // Mask pure environmental color strictly onto the crisp 2.2px chamfered rim
         filter.appendChild(
           svgEl("feComposite", {
             in: "envBoost",
@@ -494,7 +502,7 @@
             result: "ambientRim"
           })
         );
-        // True additive optical light bloom so crimson/gold/cyan rim colors stay rich & saturated!
+        // Composite colored ambient rim directly over the dark smoked interior without brightening interior!
         filter.appendChild(
           svgEl("feComposite", {
             in: "baseGlass",
@@ -503,7 +511,7 @@
             operator: "arithmetic",
             k1: 0,
             k2: 1,
-            k3: 0.92,
+            k3: isLight ? 0.55 : 0.92,
             k4: 0,
             result: "withAmbientRim"
           })
@@ -699,16 +707,16 @@
             sampleBg(px + refOff - vec2(0.0, 10.0) * uDpr)
           ) * 0.2;
           float envLuma = dot(envRaw, vec3(0.299, 0.587, 0.114));
-          vec3 envSat = max(mix(vec3(envLuma), envRaw, 3.2), vec3(0.0));
-          vec3 envCol = max(pow(envSat, vec3(0.82)) * 2.4 - vec3(0.04), vec3(0.0));
-          float envRim = exp(-depth / (3.2 * uDpr)) * 1.0 + exp(-depth / (14.0 * uDpr)) * 0.48;
+          vec3 envSat = max(mix(vec3(envLuma), envRaw, 3.8), vec3(0.0));
+          vec3 envCol = max(envSat * 1.55 - vec3(0.04), vec3(0.0));
+          float envRim = exp(-depth / (2.2 * uDpr)) * 0.92 + exp(-depth / (4.8 * uDpr)) * 0.14;
 
           float rimBand = exp(-depth / (2.6 * uDpr));
           float nDotL = dot(n, normalize(vec2(-0.68, -0.73)));
           float pRim = pow(clamp(nDotL * 0.62 + 0.38, 0.0, 1.0), 2.0);
           float sRim = pow(clamp(-nDotL * 0.62 + 0.38, 0.0, 1.0), 2.5) * 0.58;
           col = clamp(col + envCol * envRim * 0.85, 0.0, 1.0);
-          col += vec3(1.0) * rimBand * (0.26 + pRim * 0.82 + sRim * 0.52) * 0.04;
+          col += vec3(1.0) * rimBand * (0.26 + pRim * 0.82 + sRim * 0.52) * 0.03;
 
           gl_FragColor = vec4(mix(bg, col, inside), 1.0);
         }
